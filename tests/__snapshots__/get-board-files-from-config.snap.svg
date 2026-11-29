@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220">
+  <rect width="640" height="220" fill="#0f172a" rx="10" />
+  <text x="24" y="36" fill="#f8fafc" font-family="monospace" font-size="15" font-weight="bold">RunFrame File Selector — includeBoardFiles: ["**/*.tsx", "!**/*.test.tsx"]</text>
+  <rect x="24" y="56" width="284" height="140" fill="#1e293b" stroke="#ef4444" rx="6" />
+  <text x="38" y="80" fill="#fca5a5" font-family="monospace" font-size="13" font-weight="bold">Before (OR over Minimatch)</text>
+  <text x="38" y="106" fill="#e2e8f0" font-family="monospace" font-size="12">✓ src/main.board.tsx</text>
+  <text x="38" y="128" fill="#f87171" font-family="monospace" font-size="12">✗ src/main.board.test.tsx (leaked)</text>
+  <text x="38" y="150" fill="#f87171" font-family="monospace" font-size="12">✗ package.json (leaked)</text>
+  <text x="38" y="172" fill="#f87171" font-family="monospace" font-size="12">✗ README.md (leaked)</text>
+  <rect x="332" y="56" width="284" height="140" fill="#1e293b" stroke="#22c55e" rx="6" />
+  <text x="346" y="80" fill="#86efac" font-family="monospace" font-size="13" font-weight="bold">After (Sequential Negated Globs)</text>
+  <text x="346" y="106" fill="#4ade80" font-family="monospace" font-size="12">✓ src/main.board.tsx</text>
+  <text x="346" y="128" fill="#64748b" font-family="monospace" font-size="12">– src/main.board.test.tsx (excluded)</text>
+  <text x="346" y="150" fill="#64748b" font-family="monospace" font-size="12">– package.json (ignored)</text>
+  <text x="346" y="172" fill="#64748b" font-family="monospace" font-size="12">– README.md (ignored)</text>
+</svg>

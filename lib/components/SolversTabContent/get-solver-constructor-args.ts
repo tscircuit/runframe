@@ -19,8 +19,17 @@ export const getSolverConstructorArgs = (
     return constructorArgs
   }
 
-  const [{ input, options }] = constructorArgs as readonly [
-    { input: unknown; options: unknown },
+  const [firstArg] = constructorArgs
+  if (
+    typeof firstArg !== "object" ||
+    firstArg === null ||
+    !("input" in firstArg)
+  ) {
+    return constructorArgs
+  }
+
+  return [
+    firstArg.input,
+    "options" in firstArg ? firstArg.options : undefined,
   ]
-  return [input, options]
 }

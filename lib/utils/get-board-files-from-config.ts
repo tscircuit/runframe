@@ -47,9 +47,7 @@ export const getBoardFilesFromConfig = (
   const matchedFiles: string[] = []
 
   for (const file of files) {
-    const normalizedFile = file
-      .replace(/\\/g, "/")
-      .replace(/^(?:\.\/|\/)+/, "")
+    const normalizedFile = file.replace(/\\/g, "/").replace(/^(?:\.\/|\/)+/, "")
     if (!normalizedFile) continue
 
     const isDefaultBoardFile =

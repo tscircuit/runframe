@@ -8,6 +8,8 @@ export function encodeFsMapToUrlHash(
   const text = JSON.stringify(fsMap)
   const compressedData = gzipSync(strToU8(text))
   const base64Data = bytesToBase64(compressedData)
-  const typeParam = snippet_type ? `&snippet_type=${snippet_type}` : ""
-  return `https://tscircuit.com/editor?${typeParam}#data:application/gzip;base64,${base64Data}`
+  const query = snippet_type
+    ? `?snippet_type=${encodeURIComponent(snippet_type)}`
+    : ""
+  return `https://tscircuit.com/editor${query}#data:application/gzip;base64,${base64Data}`
 }

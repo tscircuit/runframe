@@ -39,12 +39,13 @@ export function getAutoroutingPhaseChangedTraceIds(
   )
   return (phase.endSimpleRouteJson?.traces ?? [])
     .filter((trace) => {
-      const inputTrace = inputTracesById.get(trace.pcb_trace_id)
+      const inputTrace =
+        inputTracesById.get(trace.pcb_trace_id) ??
+        (trace.__replaces_pcb_trace_id
+          ? inputTracesById.get(trace.__replaces_pcb_trace_id)
+          : undefined)
       return (
         !inputTrace ||
-        (Boolean(trace.__replaces_pcb_trace_id) &&
-          trace.__replaces_pcb_trace_id !==
-            inputTrace.__replaces_pcb_trace_id) ||
         JSON.stringify(inputTrace.route) !== JSON.stringify(trace.route)
       )
     })
@@ -109,28 +110,37 @@ function getCircuitJsonTraceSegments(
   }
   // Core's split-pcb-traces-on-jumper-segments matches jumper endpoints to wire
   // points: jumper descriptors may be appended instead of appearing in order.
-  const nearestWireIndex = (point: { x: number; y: number }) => {
-    let nearestIndex = -1
-    let nearestDistance = Number.POSITIVE_INFINITY
-    route.forEach((routePoint, index) => {
-      if (routePoint.route_type !== "wire") return
-      const distance = Math.hypot(
-        routePoint.x - point.x,
-        routePoint.y - point.y,
-      )
-      if (distance < nearestDistance) {
-        nearestDistance = distance
-        nearestIndex = index
-      }
-    })
-    return nearestIndex
+  const nearestWireIndex = (
+    point: { x: number; y: number },
+    layer?: string,
+  ) => {
+    const findClosest = (requireLayerMatch: boolean) => {
+      let nearestIndex = -1
+      let nearestDistance = Number.POSITIVE_INFINITY
+      route.forEach((routePoint, index) => {
+        if (routePoint.route_type !== "wire") return
+        if (requireLayerMatch && layer && routePoint.layer !== layer) return
+        const distance = Math.hypot(
+          routePoint.x - point.x,
+          routePoint.y - point.y,
+        )
+        if (distance < nearestDistance) {
+          nearestDistance = distance
+          nearestIndex = index
+        }
+      })
+      return nearestIndex
+    }
+    const layerMatchedIndex = layer ? findClosest(true) : -1
+    return layerMatchedIndex >= 0 ? layerMatchedIndex : findClosest(false)
   }
   const jumperRanges = trace.route
     .filter((point) => point.route_type === "jumper")
     .map((jumper) =>
-      [nearestWireIndex(jumper.start), nearestWireIndex(jumper.end)].sort(
-        (a, b) => a - b,
-      ),
+      [
+        nearestWireIndex(jumper.start, jumper.layer),
+        nearestWireIndex(jumper.end, jumper.layer),
+      ].sort((a, b) => a - b),
     )
     .filter(([start, end]) => start >= 0 && end > start)
     .sort(([firstStart], [secondStart]) => firstStart - secondStart)

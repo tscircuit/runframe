@@ -16,7 +16,9 @@ export const importComponentFromJlcpcb = async (
 
   const tsx = await convertRawEasyToTsx({ rawEasy: component })
 
-  const fileName = tsx.match(/export const (\w+) = .*/)?.[1]
+  const fileName = tsx.match(
+    /export\s+(?:default\s+)?(?:const|function)\s+([A-Za-z_$][\w$]*)/,
+  )?.[1]
 
   if (!fileName) {
     console.error("COULD NOT DETERMINE FILE NAME OF CONVERTED COMPONENT:", tsx)

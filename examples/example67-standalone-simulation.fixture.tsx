@@ -1,6 +1,7 @@
 import type { CircuitJson } from "circuit-json"
 import { CircuitJsonPreview } from "lib/components/CircuitJsonPreview/CircuitJsonPreview"
 import { RunFrame } from "lib/components/RunFrame/RunFrame"
+import multiProbeResults from "./assets/multi-probe-simulation.json"
 import results from "./assets/simulation-results.json"
 
 const savedResults = (circuitJson: CircuitJson) => (
@@ -21,6 +22,10 @@ const pendingCircuit = results.transient.filter(
 export default {
   "Transient voltage and current": () =>
     savedResults(results.transient as CircuitJson),
+  "Multiple probes": () =>
+    savedResults(multiProbeResults.graphs as CircuitJson),
+  "Four-probe scope": () =>
+    savedResults(multiProbeResults.scope as CircuitJson),
   "AC magnitude and phase": () => savedResults(results.ac as CircuitJson),
   "DC operating point": () => savedResults(results.dc as CircuitJson),
   "Multiple experiments": () =>

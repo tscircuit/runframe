@@ -54,8 +54,8 @@ export interface PreviewContentProps {
     className?: string
   }
   /**
-   * Hide the schematic in the analog simulation view and show only the graph.
-   * Defaults to false.
+   * @deprecated The simulation tab always shows results only. Use the schematic
+   * tab to inspect the circuit. This compatibility prop has no effect.
    */
   hideSchematicInAnalogSimulation?: boolean
   showCodeTab?: boolean

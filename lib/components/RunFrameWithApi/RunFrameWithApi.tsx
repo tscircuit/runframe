@@ -69,10 +69,26 @@ export const guessEntrypoint = (files: string[]) =>
   files.find((file) => file.includes("main.")) ??
   files.find((file) => file.endsWith(".tsx"))
 
-export const guessManualEditsFilePath = (files: string[]) =>
-  files.find((file) => file.includes("manual-edits.")) ??
-  files.find((file) => file.includes("manual-edit.")) ??
-  files.find((file) => file.endsWith(".json"))
+const MANUAL_EDITS_FILE_PATTERNS = [
+  "manual-edits.",
+  "manual_edits.",
+  "manual-edit.",
+  "manual_edit.",
+]
+
+export const guessManualEditsFilePath = (files: string[]) => {
+  const jsonFiles = files.filter((file) => file.toLowerCase().endsWith(".json"))
+
+  for (const pattern of MANUAL_EDITS_FILE_PATTERNS) {
+    const match = jsonFiles.find((file) => {
+      const fileName = file.split(/[/\\]/).pop()?.toLowerCase() ?? ""
+      return fileName.includes(pattern)
+    })
+    if (match) return match
+  }
+
+  return undefined
+}
 
 export interface RunFrameWithApiProps {
   extraTabs?: ExtraRunFrameTab[]
@@ -364,20 +380,22 @@ export const RunFrameWithApi = (props: RunFrameWithApiProps) => {
           }),
         })
 
+        if (!circuitJson) return
+
         const manualEditsFilePath =
           guessManualEditsFilePath(Array.from(fsMap.keys())) ??
           "manual-edits.json"
 
         const manualEditsFile = fsMap.get(manualEditsFilePath)
 
-        const updatedManualEdits: ManualEditsFile = JSON.parse(
-          manualEditsFile ?? "{}",
-        )
+        const currentManualEdits: ManualEditsFile = manualEditsFile?.trim()
+          ? JSON.parse(manualEditsFile)
+          : {}
 
-        applyEditEventsToManualEditsFile({
-          circuitJson: circuitJson!,
+        const updatedManualEdits = applyEditEventsToManualEditsFile({
+          circuitJson,
           editEvents: [ee],
-          manualEditsFile: updatedManualEdits,
+          manualEditsFile: currentManualEdits,
         })
 
         fetch(`${API_BASE}/files/upsert`, {
@@ -385,7 +403,7 @@ export const RunFrameWithApi = (props: RunFrameWithApiProps) => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             file_path: manualEditsFilePath,
-            text_content: JSON.stringify(updatedManualEdits),
+            text_content: JSON.stringify(updatedManualEdits, null, 2),
             initiator: "runframe",
           }),
         })

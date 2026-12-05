@@ -1,0 +1,224 @@
+{
+  "graphs": [
+    {
+      "type": "simulation_voltage_probe",
+      "simulation_voltage_probe_id": "simulation_voltage_probe_0",
+      "name": "VOUT_PROBE",
+      "signal_input_source_port_id": "source_port_0",
+      "reference_input_source_port_id": "source_port_1",
+      "subcircuit_id": "subcircuit_source_group_0",
+      "color": "#315cff"
+    },
+    {
+      "type": "simulation_voltage_probe",
+      "simulation_voltage_probe_id": "simulation_voltage_probe_1",
+      "name": "L1_PROBE",
+      "signal_input_source_port_id": "source_port_0",
+      "reference_input_source_port_id": "source_port_1",
+      "subcircuit_id": "subcircuit_source_group_0",
+      "color": "#00d98b"
+    },
+    {
+      "type": "simulation_voltage_probe",
+      "simulation_voltage_probe_id": "simulation_voltage_probe_2",
+      "name": "L2_PROBE",
+      "signal_input_source_port_id": "source_port_0",
+      "reference_input_source_port_id": "source_port_1",
+      "subcircuit_id": "subcircuit_source_group_0",
+      "color": "#f1b400"
+    },
+    {
+      "type": "simulation_experiment",
+      "simulation_experiment_id": "four_channel_scope_example",
+      "name": "Four Channel Scope Display",
+      "experiment_type": "spice_transient_analysis"
+    },
+    {
+      "type": "simulation_current_probe",
+      "simulation_current_probe_id": "simulation_current_probe_il",
+      "name": "IL_PROBE",
+      "color": "#d946ef"
+    },
+    {
+      "type": "simulation_transient_voltage_graph",
+      "simulation_transient_voltage_graph_id": "graph_vout",
+      "simulation_experiment_id": "four_channel_scope_example",
+      "source_probe_id": "simulation_voltage_probe_0",
+      "source_probe_name": "VOUT_PROBE",
+      "start_time_ms": 0,
+      "end_time_ms": 0.018,
+      "time_per_step": 0.006,
+      "timestamps_ms": [0, 0.006, 0.012, 0.018],
+      "voltage_levels": [3.26, 3.3, 3.34, 3.31],
+      "simulation_voltage_probe_id": "simulation_voltage_probe_0"
+    },
+    {
+      "type": "simulation_transient_voltage_graph",
+      "simulation_transient_voltage_graph_id": "graph_l1",
+      "simulation_experiment_id": "four_channel_scope_example",
+      "source_probe_id": "simulation_voltage_probe_1",
+      "source_probe_name": "L1_PROBE",
+      "start_time_ms": 0,
+      "end_time_ms": 0.018,
+      "time_per_step": 0.006,
+      "timestamps_ms": [0, 0.006, 0.012, 0.018],
+      "voltage_levels": [-5.5, 6.5, -4.8, 5.8],
+      "simulation_voltage_probe_id": "simulation_voltage_probe_1"
+    },
+    {
+      "type": "simulation_transient_voltage_graph",
+      "simulation_transient_voltage_graph_id": "graph_l2",
+      "simulation_experiment_id": "four_channel_scope_example",
+      "source_probe_id": "simulation_voltage_probe_2",
+      "source_probe_name": "L2_PROBE",
+      "start_time_ms": 0,
+      "end_time_ms": 0.018,
+      "time_per_step": 0.006,
+      "timestamps_ms": [0, 0.006, 0.012, 0.018],
+      "voltage_levels": [-4.5, 5.6, -4.2, 5.1],
+      "simulation_voltage_probe_id": "simulation_voltage_probe_2"
+    },
+    {
+      "type": "simulation_transient_current_graph",
+      "simulation_transient_current_graph_id": "graph_il",
+      "simulation_experiment_id": "four_channel_scope_example",
+      "source_probe_id": "simulation_current_probe_il",
+      "source_probe_name": "IL_PROBE",
+      "start_time_ms": 0,
+      "end_time_ms": 0.018,
+      "time_per_step": 0.006,
+      "timestamps_ms": [0, 0.006, 0.012, 0.018],
+      "current_levels": [-0.32, 0.48, -0.28, 0.42],
+      "simulation_current_probe_id": "simulation_current_probe_il"
+    }
+  ],
+  "scope": [
+    {
+      "type": "simulation_voltage_probe",
+      "simulation_voltage_probe_id": "simulation_voltage_probe_0",
+      "name": "VOUT_PROBE",
+      "signal_input_source_port_id": "source_port_0",
+      "reference_input_source_port_id": "source_port_1",
+      "subcircuit_id": "subcircuit_source_group_0",
+      "color": "#315cff"
+    },
+    {
+      "type": "simulation_voltage_probe",
+      "simulation_voltage_probe_id": "simulation_voltage_probe_1",
+      "name": "L1_PROBE",
+      "signal_input_source_port_id": "source_port_0",
+      "reference_input_source_port_id": "source_port_1",
+      "subcircuit_id": "subcircuit_source_group_0",
+      "color": "#00d98b"
+    },
+    {
+      "type": "simulation_voltage_probe",
+      "simulation_voltage_probe_id": "simulation_voltage_probe_2",
+      "name": "L2_PROBE",
+      "signal_input_source_port_id": "source_port_0",
+      "reference_input_source_port_id": "source_port_1",
+      "subcircuit_id": "subcircuit_source_group_0",
+      "color": "#f1b400"
+    },
+    {
+      "type": "simulation_experiment",
+      "simulation_experiment_id": "four_channel_scope_example",
+      "name": "Four Channel Scope Display",
+      "experiment_type": "spice_transient_analysis"
+    },
+    {
+      "type": "simulation_current_probe",
+      "simulation_current_probe_id": "simulation_current_probe_il",
+      "name": "IL_PROBE",
+      "color": "#d946ef"
+    },
+    {
+      "type": "simulation_transient_voltage_graph",
+      "simulation_transient_voltage_graph_id": "graph_vout",
+      "simulation_experiment_id": "four_channel_scope_example",
+      "source_probe_id": "simulation_voltage_probe_0",
+      "source_probe_name": "VOUT_PROBE",
+      "start_time_ms": 0,
+      "end_time_ms": 0.018,
+      "time_per_step": 0.006,
+      "timestamps_ms": [0, 0.006, 0.012, 0.018],
+      "voltage_levels": [3.26, 3.3, 3.34, 3.31]
+    },
+    {
+      "type": "simulation_transient_voltage_graph",
+      "simulation_transient_voltage_graph_id": "graph_l1",
+      "simulation_experiment_id": "four_channel_scope_example",
+      "source_probe_id": "simulation_voltage_probe_1",
+      "source_probe_name": "L1_PROBE",
+      "start_time_ms": 0,
+      "end_time_ms": 0.018,
+      "time_per_step": 0.006,
+      "timestamps_ms": [0, 0.006, 0.012, 0.018],
+      "voltage_levels": [-5.5, 6.5, -4.8, 5.8]
+    },
+    {
+      "type": "simulation_transient_voltage_graph",
+      "simulation_transient_voltage_graph_id": "graph_l2",
+      "simulation_experiment_id": "four_channel_scope_example",
+      "source_probe_id": "simulation_voltage_probe_2",
+      "source_probe_name": "L2_PROBE",
+      "start_time_ms": 0,
+      "end_time_ms": 0.018,
+      "time_per_step": 0.006,
+      "timestamps_ms": [0, 0.006, 0.012, 0.018],
+      "voltage_levels": [-4.5, 5.6, -4.2, 5.1]
+    },
+    {
+      "type": "simulation_transient_current_graph",
+      "simulation_transient_current_graph_id": "graph_il",
+      "simulation_experiment_id": "four_channel_scope_example",
+      "source_probe_id": "simulation_current_probe_il",
+      "source_probe_name": "IL_PROBE",
+      "start_time_ms": 0,
+      "end_time_ms": 0.018,
+      "time_per_step": 0.006,
+      "timestamps_ms": [0, 0.006, 0.012, 0.018],
+      "current_levels": [-0.32, 0.48, -0.28, 0.42]
+    },
+    {
+      "type": "simulation_oscilloscope_trace",
+      "simulation_oscilloscope_trace_id": "scope_trace_vout",
+      "display_name": "VO",
+      "color": "#315cff",
+      "display_center_value": 3.3,
+      "display_center_offset_divs": 3,
+      "simulation_transient_voltage_graph_id": "graph_vout",
+      "volts_per_div": 0.15
+    },
+    {
+      "type": "simulation_oscilloscope_trace",
+      "simulation_oscilloscope_trace_id": "scope_trace_l1",
+      "display_name": "L1",
+      "color": "#00d98b",
+      "display_center_value": 0,
+      "display_center_offset_divs": 2,
+      "simulation_transient_voltage_graph_id": "graph_l1",
+      "volts_per_div": 6.5
+    },
+    {
+      "type": "simulation_oscilloscope_trace",
+      "simulation_oscilloscope_trace_id": "scope_trace_l2",
+      "display_name": "L2",
+      "color": "#f1b400",
+      "display_center_value": 0,
+      "display_center_offset_divs": 1,
+      "simulation_transient_voltage_graph_id": "graph_l2",
+      "volts_per_div": 5.5
+    },
+    {
+      "type": "simulation_oscilloscope_trace",
+      "simulation_oscilloscope_trace_id": "scope_trace_il",
+      "display_name": "IL",
+      "color": "#d946ef",
+      "display_center_value": 0,
+      "display_center_offset_divs": 0,
+      "simulation_transient_current_graph_id": "graph_il",
+      "amps_per_div": 0.8
+    }
+  ]
+}

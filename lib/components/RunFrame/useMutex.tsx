@@ -3,29 +3,29 @@ import { useCallback, useRef } from "react"
 export function useMutex() {
   const lockRef = useRef<Promise<void>>(Promise.resolve())
   const isLockedRef = useRef(false)
-  const currentExecutionRef = useRef<{ cancelled: boolean } | null>(null)
+  const currentExecutionRef = useRef<{
+    cancelled: boolean
+    release: () => void
+  } | null>(null)
 
   const runWithMutex = useCallback(
     async (fn: () => Promise<any>): Promise<void> => {
-      // Wait for any previous execution to complete
-      await lockRef.current
-
-      // Create execution context
-      const executionContext = { cancelled: false }
-      currentExecutionRef.current = executionContext
-
-      // Create a new promise for this execution
-      let releaseLock: () => void
+      // Reserve the tail of the FIFO queue synchronously before awaiting so
+      // overlapping callers serialize behind their immediate predecessor.
+      const previousLock = lockRef.current
+      let releaseLock!: () => void
       const newLock = new Promise<void>((resolve) => {
         releaseLock = resolve
       })
+      lockRef.current = newLock
+
+      await previousLock
+
+      const executionContext = { cancelled: false, release: releaseLock }
+      currentExecutionRef.current = executionContext
+      isLockedRef.current = true
 
       try {
-        // Set the new lock
-        lockRef.current = newLock
-        isLockedRef.current = true
-
-        // Execute the function
         return await fn()
       } catch (error) {
         // If cancelled, don't propagate error
@@ -33,10 +33,11 @@ export function useMutex() {
           throw error
         }
       } finally {
-        // Release the lock
-        isLockedRef.current = false
-        currentExecutionRef.current = null
-        releaseLock!()
+        if (currentExecutionRef.current === executionContext) {
+          isLockedRef.current = false
+          currentExecutionRef.current = null
+        }
+        releaseLock()
       }
     },
     [],
@@ -45,9 +46,9 @@ export function useMutex() {
   const cancel = useCallback(() => {
     if (currentExecutionRef.current) {
       currentExecutionRef.current.cancelled = true
+      currentExecutionRef.current.release()
+      currentExecutionRef.current = null
     }
-    // Force release the current lock by resolving it
-    lockRef.current = Promise.resolve()
     isLockedRef.current = false
   }, [])
 

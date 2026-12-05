@@ -115,6 +115,20 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
         ?.textContent,
     ).toContain("4 ms")
     expect(document.querySelectorAll('[data-cursor="sample"]')).toHaveLength(2)
+    expect(document.querySelectorAll(".simv button")).toHaveLength(2)
+    await act(async () => {
+      document
+        .querySelector(".simv-plot svg")!
+        .dispatchEvent(
+          new MouseEvent("click", { clientX: 60, clientY: 75, bubbles: true }),
+        )
+    })
+    expect(document.querySelectorAll('[data-cursor="sample"]')).toHaveLength(0)
+    await act(async () => {
+      inspector.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "End", bubbles: true }),
+      )
+    })
     const trace = document.querySelector<HTMLButtonElement>(
       '[aria-label="Toggle V(VOUT)"]',
     )!

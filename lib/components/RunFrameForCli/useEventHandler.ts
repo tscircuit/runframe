@@ -4,16 +4,29 @@ import type { RunFrameEvent } from "../RunFrameWithApi/types"
 
 export const useEventHandler = (callback: (event: RunFrameEvent) => void) => {
   const lastProcessedEventId = useRef<string | null>(null)
+  const callbackRef = useRef(callback)
+  callbackRef.current = callback
   const recentEvents = useRunFrameStore((state) => state.recentEvents)
 
   useEffect(() => {
     if (recentEvents.length === 0) return
 
-    const latestEvent = recentEvents[0]
-
-    if (latestEvent.event_id !== lastProcessedEventId.current) {
-      callback(latestEvent)
-      lastProcessedEventId.current = latestEvent.event_id
+    let startIndex = 0
+    if (lastProcessedEventId.current !== null) {
+      for (let i = recentEvents.length - 1; i >= 0; i--) {
+        if (recentEvents[i].event_id === lastProcessedEventId.current) {
+          startIndex = i + 1
+          break
+        }
+      }
     }
-  }, [recentEvents, callback])
+
+    if (startIndex >= recentEvents.length) return
+
+    for (let i = startIndex; i < recentEvents.length; i++) {
+      callbackRef.current(recentEvents[i])
+    }
+    lastProcessedEventId.current =
+      recentEvents[recentEvents.length - 1].event_id
+  }, [recentEvents])
 }

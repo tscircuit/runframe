@@ -150,10 +150,8 @@ export const useRunFrameStore = create<RunFrameState>()(
               )
 
               set((state) => ({
-                recentEvents: [...state.recentEvents, ...events].slice(0, 100),
+                recentEvents: [...state.recentEvents, ...events].slice(-100),
                 lastEventTime: newLastEventTime,
-                // TODO sort
-                // .sort((a, b) => b.created_at.localeCompare(a.created_at)),
               }))
 
               let fsUpdateCount = 0

@@ -123,6 +123,18 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
           new MouseEvent("click", { clientX: 60, clientY: 75, bubbles: true }),
         )
     })
+    expect(document.querySelectorAll('[data-cursor="sample"]')).toHaveLength(2)
+    expect(
+      document.querySelector('[aria-label="Voltage sample coordinate"]')
+        ?.textContent,
+    ).toBe("0 s")
+    await act(async () => {
+      document
+        .querySelectorAll(".simv-plot svg")[1]!
+        .dispatchEvent(
+          new MouseEvent("click", { clientX: 60, clientY: 75, bubbles: true }),
+        )
+    })
     expect(document.querySelectorAll('[data-cursor="sample"]')).toHaveLength(0)
     await act(async () => {
       inspector.dispatchEvent(

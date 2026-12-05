@@ -116,6 +116,11 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
     ).toContain("4 ms")
     expect(document.querySelectorAll('[data-cursor="sample"]')).toHaveLength(2)
     expect(document.querySelectorAll(".simv button")).toHaveLength(2)
+    // JSDOM has no layout; provide plot bounds for pointer coordinates.
+    for (const plot of document.querySelectorAll<SVGSVGElement>(
+      ".simv-plot svg",
+    ))
+      plot.getBoundingClientRect = () => new dom.window.DOMRect(0, 0, 800, 260)
     await act(async () => {
       document
         .querySelector(".simv-plot svg")!

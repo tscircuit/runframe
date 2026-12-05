@@ -115,7 +115,8 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
         ?.textContent,
     ).toContain("4 ms")
     expect(document.querySelectorAll('[data-cursor="sample"]')).toHaveLength(2)
-    expect(document.querySelectorAll(".simv button")).toHaveLength(2)
+    expect(document.querySelectorAll(".simv button")).toHaveLength(3)
+    expect(document.querySelectorAll(".simv-unpin")).toHaveLength(1)
     // JSDOM has no layout; provide plot bounds for pointer coordinates.
     for (const plot of document.querySelectorAll<SVGSVGElement>(
       ".simv-plot svg",
@@ -140,7 +141,12 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
           new MouseEvent("click", { clientX: 60, clientY: 75, bubbles: true }),
         )
     })
+    expect(document.querySelectorAll('[data-cursor="sample"]')).toHaveLength(2)
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>(".simv-unpin")!.click()
+    })
     expect(document.querySelectorAll('[data-cursor="sample"]')).toHaveLength(0)
+    expect(document.querySelectorAll(".simv-unpin")).toHaveLength(0)
     await act(async () => {
       inspector.dispatchEvent(
         new KeyboardEvent("keydown", { key: "End", bubbles: true }),

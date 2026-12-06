@@ -153,7 +153,7 @@ describe("RunFrameWithApi dev-server restart recovery (tscircuit#5368)", () => {
         })
       }
       if (url.includes("/files/get")) {
-        const parsed = new URL(url)
+        const parsed = new URL(url, "http://127.0.0.1")
         const filePath = parsed.searchParams.get("file_path") ?? ""
         if (!(filePath in serverFiles)) {
           return createJsonResponse({ error: "not found" }, 404)
@@ -238,7 +238,7 @@ describe("RunFrameWithApi dev-server restart recovery (tscircuit#5368)", () => {
     globalThis.fetch = (async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input.toString()
       if (url.includes("/events/list")) {
-        const parsed = new URL(url)
+        const parsed = new URL(url, "http://127.0.0.1")
         observedSinceParams.push(parsed.searchParams.get("since"))
         return createJsonResponse({ event_list: batchEvents })
       }
@@ -251,7 +251,7 @@ describe("RunFrameWithApi dev-server restart recovery (tscircuit#5368)", () => {
         })
       }
       if (url.includes("/files/get")) {
-        const parsed = new URL(url)
+        const parsed = new URL(url, "http://127.0.0.1")
         const filePath = parsed.searchParams.get("file_path")
         if (filePath === "b.tsx" && failGetFile) {
           throw new Error("socket hang up")

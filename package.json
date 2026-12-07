@@ -2,7 +2,7 @@
   "name": "@tscircuit/runframe",
   "main": "dist/preview.js",
   "type": "module",
-  "version": "0.0.3369",
+  "version": "0.0.3376",
   "repository": {
     "type": "git",
     "url": "https://github.com/tscircuit/runframe"
@@ -77,7 +77,7 @@
     "circuit-json-to-altium": "github:tscircuit/circuit-json-to-altium#1a50d0dd2c0737cf940d92c0315852dc0111dd87",
     "circuit-json-to-bom-csv": "^0.0.26",
     "circuit-json-to-gerber": "^0.0.127",
-    "circuit-json-to-kicad": "^0.0.282",
+    "circuit-json-to-kicad": "^0.0.283",
     "circuit-json-to-lbrn": "^0.0.74",
     "circuit-json-to-pnp-csv": "^0.0.18",
     "circuit-json-to-spice": "^0.0.52",
@@ -129,7 +129,7 @@
   },
   "dependencies": {
     "@tscircuit/core": "^0.0.2293",
-    "@tscircuit/eval": "0.0.1876",
+    "@tscircuit/eval": "0.0.1882",
     "@tscircuit/solver-utils": "^0.0.16",
     "debug": "^4.4.0",
     "format-si-unit": "^0.0.12",

@@ -14,6 +14,7 @@ mock.module("@tscircuit/pcb-viewer", () => ({
 }))
 mock.module("@tscircuit/schematic-viewer", () => ({
   SchematicViewer: () => null,
+  AnalogSimulationViewer: () => null,
   useSchematicViewerController: () => ({
     controller: {},
     focusSchematicComponent() {},

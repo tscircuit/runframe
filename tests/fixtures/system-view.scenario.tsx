@@ -68,6 +68,7 @@ test("System dropdown renders resolved geometry, switches pages, zooms and recov
           data-schematic-focus={controller.focusRequest?.schematicComponentId}
         />
       ),
+      AnalogSimulationViewer: () => null,
       useSchematicViewerController,
     }))
     const { CircuitJsonPreview } = await import(

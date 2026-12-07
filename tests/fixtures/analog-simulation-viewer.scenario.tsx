@@ -15,6 +15,9 @@ mock.module("@tscircuit/pcb-viewer", () => ({
 }))
 mock.module("@tscircuit/schematic-viewer", () => ({
   SchematicViewer: () => <div data-testid="schematic-viewer" />,
+  AnalogSimulationViewer: () => (
+    <div data-testid="combined-simulation-viewer" />
+  ),
   useSchematicViewerController: () => ({
     controller: {},
     focusSchematicComponent() {},
@@ -27,6 +30,32 @@ mock.module("@tscircuit/assembly-viewer", () => ({
 mock.module("lib/components/PcbViewerWithContainerHeight", () => ({
   PcbViewerWithContainerHeight: () => null,
 }))
+
+async function renderSimulationPreview({
+  root,
+  circuitJson,
+  isRunningCode = false,
+}: {
+  root: ReturnType<typeof createRoot>
+  circuitJson: CircuitJson | null
+  isRunningCode?: boolean
+}) {
+  const { CircuitJsonPreview } = await import(
+    "../../lib/components/CircuitJsonPreview/CircuitJsonPreview"
+  )
+  await act(async () =>
+    root.render(
+      <CircuitJsonPreview
+        circuitJson={circuitJson}
+        isRunningCode={isRunningCode}
+        availableTabs={["analog_simulation"]}
+        defaultActiveTab="analog_simulation"
+        allowSelectingVersion={false}
+        showToggleFullScreen={false}
+      />,
+    ),
+  )
+}
 
 test("the real viewer renders results, inspection, loading, errors and replacements inside Runframe", async () => {
   const dom = new JSDOM('<div id="root"></div>', {
@@ -69,34 +98,21 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
     const { CircuitJsonPreview } = await import(
       "../../lib/components/CircuitJsonPreview/CircuitJsonPreview"
     )
-    const render = async (
-      circuitJson: CircuitJson | null,
-      isRunningCode = false,
-    ) => {
-      await act(async () =>
-        root.render(
-          <CircuitJsonPreview
-            circuitJson={circuitJson}
-            isRunningCode={isRunningCode}
-            availableTabs={["analog_simulation"]}
-            defaultActiveTab="analog_simulation"
-            allowSelectingVersion={false}
-            showToggleFullScreen={false}
-          />,
-        ),
-      )
-    }
     const transient = results.transient as CircuitJson
     const pending = transient.filter(
       (record) => record.type === "simulation_experiment",
     )
-    await render(pending, true)
+    await renderSimulationPreview({
+      root,
+      circuitJson: pending,
+      isRunningCode: true,
+    })
     expect(
       document.querySelector('.simv [role="status"]')?.textContent,
     ).toContain("Running simulation")
     expect(document.querySelector(".simv-plot")).toBeNull()
 
-    await render(transient)
+    await renderSimulationPreview({ root, circuitJson: transient })
     expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(2)
     expect(document.querySelector(".simv img")).toBeNull()
     expect(
@@ -164,7 +180,10 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
       document.querySelector('path[data-series-id="voltage-graph-vout"]'),
     ).not.toBeNull()
 
-    await render(results.ac as CircuitJson)
+    await renderSimulationPreview({
+      root,
+      circuitJson: results.ac as CircuitJson,
+    })
     expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(3)
     const acView = document.querySelector<HTMLSelectElement>(
       '[aria-label="AC view"]',
@@ -178,7 +197,10 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
       document.querySelector('svg[aria-label="Phase versus Frequency"]'),
     ).not.toBeNull()
 
-    await render(results.dc as CircuitJson)
+    await renderSimulationPreview({
+      root,
+      circuitJson: results.dc as CircuitJson,
+    })
     expect(
       document.querySelector('[aria-label="DC operating points"]')?.textContent,
     ).toContain("3.3 V")
@@ -187,8 +209,9 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
     ).toContain("1.2 A")
     expect(document.querySelector(".simv-plot")).toBeNull()
 
-    await render(
-      [
+    await renderSimulationPreview({
+      root,
+      circuitJson: [
         ...pending,
         {
           type: "simulation_unknown_experiment_error",
@@ -198,20 +221,40 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
           message: "Transient analysis did not converge",
         },
       ],
-      true,
-    )
+      isRunningCode: true,
+    })
     expect(
       document.querySelector('.simv [role="alert"]')?.textContent,
     ).toContain("Transient analysis did not converge")
     expect(document.querySelector('.simv [role="status"]')).toBeNull()
-    await render(pending)
+    await renderSimulationPreview({ root, circuitJson: pending })
     expect(
       document.querySelector('.simv [role="status"]')?.textContent,
     ).toContain("No recorded results")
-    await render(transient)
+    await renderSimulationPreview({ root, circuitJson: transient })
     expect(document.querySelector('.simv [role="alert"]')).toBeNull()
     expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(2)
-    await render(null)
+    await act(async () =>
+      root.render(
+        <CircuitJsonPreview
+          circuitJson={transient}
+          availableTabs={["analog_simulation"]}
+          defaultActiveTab="analog_simulation"
+          allowSelectingVersion={false}
+          hideSchematicInAnalogSimulation={false}
+        />,
+      ),
+    )
+    expect(
+      document.querySelector('[data-testid="combined-simulation-viewer"]'),
+    ).not.toBeNull()
+    expect(document.querySelector(".simv")).toBeNull()
+    await renderSimulationPreview({ root, circuitJson: transient })
+    expect(
+      document.querySelector('[data-testid="combined-simulation-viewer"]'),
+    ).toBeNull()
+    expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(2)
+    await renderSimulationPreview({ root, circuitJson: null })
     expect(document.querySelector(".simv")).toBeNull()
   } finally {
     await act(async () => root.unmount())

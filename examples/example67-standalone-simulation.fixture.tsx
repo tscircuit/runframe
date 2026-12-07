@@ -26,6 +26,16 @@ export default {
     savedResults(multiProbeResults.graphs as CircuitJson),
   "Four-probe scope": () =>
     savedResults(multiProbeResults.scope as CircuitJson),
+  "Combined schematic and graphs": () => (
+    <CircuitJsonPreview
+      circuitJson={results.transient as CircuitJson}
+      availableTabs={["analog_simulation"]}
+      defaultActiveTab="analog_simulation"
+      allowSelectingVersion={false}
+      showToggleFullScreen={false}
+      hideSchematicInAnalogSimulation={false}
+    />
+  ),
   "AC magnitude and phase": () => savedResults(results.ac as CircuitJson),
   "DC operating point": () => savedResults(results.dc as CircuitJson),
   "Multiple experiments": () =>

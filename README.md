@@ -50,6 +50,10 @@ Use `defaultActiveTab="system"` to open it initially, or
 
 ### Using CircuitJsonPreview Directly
 
+The Analog Simulation tab uses the standalone simulation viewer for saved voltage/current traces, AC results, and DC operating points. Click a plot to pin or move a sample; Unpin or Escape releases it. Loading and errors follow the host simulation state.
+
+The previous combined schematic/graph view remains available with `hideSchematicInAnalogSimulation={false}`. The default is now true, which uses the standalone results viewer.
+
 If you already have circuit JSON and just want to display it:
 
 ```tsx

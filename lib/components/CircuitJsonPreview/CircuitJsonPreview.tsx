@@ -22,6 +22,7 @@ import {
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary"
 import { ErrorTabContent } from "../ErrorTabContent/ErrorTabContent"
 import {
+  AnalogSimulationViewer,
   SchematicViewer,
   useSchematicViewerController,
 } from "@tscircuit/schematic-viewer"
@@ -164,6 +165,7 @@ export const CircuitJsonPreview = ({
   isCli = false,
   projectName,
   schematicSvgOptions,
+  hideSchematicInAnalogSimulation = true,
   onRerunWithDebug,
   solverEvents,
   autoroutingPhases,
@@ -902,12 +904,22 @@ export const CircuitJsonPreview = ({
                   fallback={<div>Error loading Analog Simulation</div>}
                 >
                   {circuitJson ? (
-                    <SimulationViewer
-                      circuitJson={circuitJson}
-                      isLoading={isAnalogSimulationGraphPending}
-                      error={analogSimulationError?.message}
-                      containerStyle={{ height: "100%" }}
-                    />
+                    !hideSchematicInAnalogSimulation &&
+                    !isAnalogSimulationGraphPending &&
+                    !analogSimulationError ? (
+                      <AnalogSimulationViewer
+                        circuitJson={circuitJson}
+                        hideSchematic={false}
+                        containerStyle={{ height: "100%" }}
+                      />
+                    ) : (
+                      <SimulationViewer
+                        circuitJson={circuitJson}
+                        isLoading={isAnalogSimulationGraphPending}
+                        error={analogSimulationError?.message}
+                        containerStyle={{ height: "100%" }}
+                      />
+                    )
                   ) : (
                     <PreviewEmptyState onRunClicked={onRunClicked} />
                   )}

@@ -54,8 +54,8 @@ export interface PreviewContentProps {
     className?: string
   }
   /**
-   * @deprecated The simulation tab always shows results only. Use the schematic
-   * tab to inspect the circuit. This compatibility prop has no effect.
+   * Show simulation results without the schematic. Defaults to true for the
+   * standalone viewer. Set false to retain the combined schematic/graph view.
    */
   hideSchematicInAnalogSimulation?: boolean
   showCodeTab?: boolean

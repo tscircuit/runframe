@@ -20,6 +20,7 @@ mock.module("posthog-js", () => ({
 }))
 mock.module("@tscircuit/schematic-viewer", () => ({
   useSchematicViewerController,
+  AnalogSimulationViewer: () => null,
   SchematicViewer: ({
     platformConfig,
   }: { platformConfig?: PlatformConfig }) => {

@@ -32,6 +32,7 @@ mock.module("lib/components/ui/tabs", () => ({
 }))
 mock.module("@tscircuit/schematic-viewer", () => ({
   useSchematicViewerController,
+  AnalogSimulationViewer: Empty,
   SchematicViewer: ({ onViewPcbComponent }: any) =>
     onViewPcbComponent ? (
       <button

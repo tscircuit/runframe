@@ -49,7 +49,7 @@
     "@radix-ui/react-tabs": "^1.1.2",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@react-hook/resize-observer": "^2.0.2",
-    "@shibosoftwaredev/simulation-viewer": "https://github.com/ShiboSoftwareDev/simulation-viewer/releases/download/runframe-preview-70476650/simulation-viewer-70476650.tgz",
+    "@shibosoftwaredev/simulation-viewer": "https://github.com/ShiboSoftwareDev/simulation-viewer/releases/download/runframe-preview-711d211f/simulation-viewer-711d211f.tgz",
     "@resvg/resvg-wasm": "^2.6.2",
     "@tscircuit/3d-viewer": "^0.0.654",
     "@tscircuit/assembly-viewer": "^0.0.6",

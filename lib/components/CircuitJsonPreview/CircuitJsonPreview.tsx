@@ -32,7 +32,7 @@ import { DrawingViewer } from "@tscircuit/drawing-viewer"
 import PreviewEmptyState from "../PreviewEmptyState"
 import { CircuitJsonTableViewer } from "../CircuitJsonTableViewer/CircuitJsonTableViewer"
 import { BomTable } from "../BomTable"
-import { SimulationViewer } from "@shibosoftwaredev/simulation-viewer"
+import { SimulationViewer } from "@tscircuit/simulation-viewer"
 import {
   CheckIcon,
   EllipsisIcon,

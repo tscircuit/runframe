@@ -2,7 +2,7 @@
   "name": "@tscircuit/runframe",
   "main": "dist/preview.js",
   "type": "module",
-  "version": "0.0.3376",
+  "version": "0.0.3381",
   "repository": {
     "type": "git",
     "url": "https://github.com/tscircuit/runframe"
@@ -129,7 +129,7 @@
   },
   "dependencies": {
     "@tscircuit/core": "^0.0.2293",
-    "@tscircuit/eval": "0.0.1882",
+    "@tscircuit/eval": "0.0.1888",
     "@tscircuit/solver-utils": "^0.0.16",
     "debug": "^4.4.0",
     "format-si-unit": "^0.0.12",

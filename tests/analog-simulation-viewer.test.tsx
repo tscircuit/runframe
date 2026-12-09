@@ -2,7 +2,7 @@ import { test } from "bun:test"
 import { runIsolatedUiTest } from "./fixtures/run-isolated-ui-test"
 
 test(
-  "Runframe uses the standalone simulation viewer for saved results and execution states",
+  "Runframe uses the simulation charts viewer for saved results and execution states",
   () =>
     runIsolatedUiTest(
       new URL(

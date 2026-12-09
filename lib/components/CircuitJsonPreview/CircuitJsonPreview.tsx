@@ -32,7 +32,7 @@ import { DrawingViewer } from "@tscircuit/drawing-viewer"
 import PreviewEmptyState from "../PreviewEmptyState"
 import { CircuitJsonTableViewer } from "../CircuitJsonTableViewer/CircuitJsonTableViewer"
 import { BomTable } from "../BomTable"
-import { SimulationViewer } from "@tscircuit/simulation-viewer"
+import { SimulationChartsViewer } from "@tscircuit/simulation-charts-viewer"
 import {
   CheckIcon,
   EllipsisIcon,
@@ -913,7 +913,7 @@ export const CircuitJsonPreview = ({
                         containerStyle={{ height: "100%" }}
                       />
                     ) : (
-                      <SimulationViewer
+                      <SimulationChartsViewer
                         circuitJson={circuitJson}
                         isLoading={isAnalogSimulationGraphPending}
                         error={analogSimulationError?.message}

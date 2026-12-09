@@ -1,6 +1,6 @@
 # Saved simulation results
 
-`simulation-results.json` preserves the voltage/current transient, AC decade sweep, and DC operating-point inputs used by [tscircuit/simulation-viewer](https://github.com/tscircuit/simulation-viewer/tree/bcbacdbd8d5ecb126c65f5c107631faa9a944912/examples/data/circuit-to-svg).
+`simulation-results.json` preserves the voltage/current transient, AC decade sweep, and DC operating-point inputs used by [tscircuit/simulation-charts-viewer](https://github.com/tscircuit/simulation-charts-viewer/tree/bcbacdbd8d5ecb126c65f5c107631faa9a944912/examples/data/circuit-to-svg).
 
 These inputs originate from [tscircuit/circuit-to-svg](https://github.com/tscircuit/circuit-to-svg/tree/8c0c6c67833fcb74fab0f2fc0626b87a59f4fd4b), revision `8c0c6c67833fcb74fab0f2fc0626b87a59f4fd4b`: `tests/sim/simulation-graph.test.ts` and `tests/fixtures/non-transient-simulation-results.ts`. Values, IDs, timing, colors, and labels are unchanged. The fixtures run from saved results without a local file API or a SPICE service.
 

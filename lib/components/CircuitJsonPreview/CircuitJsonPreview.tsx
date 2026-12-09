@@ -165,7 +165,8 @@ export const CircuitJsonPreview = ({
   isCli = false,
   projectName,
   schematicSvgOptions,
-  hideSchematicInAnalogSimulation = true,
+  hideSchematicInAnalogSimulation,
+  showSchematicInSimulation = hideSchematicInAnalogSimulation === false,
   onRerunWithDebug,
   solverEvents,
   autoroutingPhases,
@@ -906,7 +907,7 @@ export const CircuitJsonPreview = ({
               >
                 <ErrorBoundary fallback={<div>Error loading simulation</div>}>
                   {circuitJson ? (
-                    !hideSchematicInAnalogSimulation &&
+                    showSchematicInSimulation &&
                     !isAnalogSimulationGraphPending &&
                     !analogSimulationError ? (
                       <AnalogSimulationViewer

@@ -35,10 +35,14 @@ async function renderSimulationPreview({
   root,
   circuitJson,
   isRunningCode = false,
+  showSchematicInSimulation,
+  hideSchematicInAnalogSimulation,
 }: {
   root: ReturnType<typeof createRoot>
   circuitJson: CircuitJson | null
   isRunningCode?: boolean
+  showSchematicInSimulation?: boolean
+  hideSchematicInAnalogSimulation?: boolean
 }) {
   const { CircuitJsonPreview } = await import(
     "../../lib/components/CircuitJsonPreview/CircuitJsonPreview"
@@ -52,6 +56,8 @@ async function renderSimulationPreview({
         defaultActiveTab="analog_simulation"
         allowSelectingVersion={false}
         showToggleFullScreen={false}
+        showSchematicInSimulation={showSchematicInSimulation}
+        hideSchematicInAnalogSimulation={hideSchematicInAnalogSimulation}
       />,
     ),
   )
@@ -95,9 +101,6 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
   })
   const root = createRoot(document.getElementById("root")!)
   try {
-    const { CircuitJsonPreview } = await import(
-      "../../lib/components/CircuitJsonPreview/CircuitJsonPreview"
-    )
     const transient = results.transient as CircuitJson
     const pending = transient.filter(
       (record) => record.type === "simulation_experiment",
@@ -234,26 +237,43 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
     await renderSimulationPreview({ root, circuitJson: transient })
     expect(document.querySelector('.simv [role="alert"]')).toBeNull()
     expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(2)
-    await act(async () =>
-      root.render(
-        <CircuitJsonPreview
-          circuitJson={transient}
-          availableTabs={["analog_simulation"]}
-          defaultActiveTab="analog_simulation"
-          allowSelectingVersion={false}
-          hideSchematicInAnalogSimulation={false}
-        />,
-      ),
-    )
-    expect(
-      document.querySelector('[data-testid="combined-simulation-viewer"]'),
-    ).not.toBeNull()
-    expect(document.querySelector(".simv")).toBeNull()
-    await renderSimulationPreview({ root, circuitJson: transient })
-    expect(
-      document.querySelector('[data-testid="combined-simulation-viewer"]'),
-    ).toBeNull()
-    expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(2)
+    for (const visibilityProps of [
+      { showSchematicInSimulation: true },
+      { hideSchematicInAnalogSimulation: false },
+      {
+        showSchematicInSimulation: true,
+        hideSchematicInAnalogSimulation: true,
+      },
+    ]) {
+      await renderSimulationPreview({
+        root,
+        circuitJson: transient,
+        ...visibilityProps,
+      })
+      expect(
+        document.querySelector('[data-testid="combined-simulation-viewer"]'),
+      ).not.toBeNull()
+      expect(document.querySelector(".simv")).toBeNull()
+    }
+    for (const visibilityProps of [
+      {},
+      { showSchematicInSimulation: false },
+      { hideSchematicInAnalogSimulation: true },
+      {
+        showSchematicInSimulation: false,
+        hideSchematicInAnalogSimulation: false,
+      },
+    ]) {
+      await renderSimulationPreview({
+        root,
+        circuitJson: transient,
+        ...visibilityProps,
+      })
+      expect(
+        document.querySelector('[data-testid="combined-simulation-viewer"]'),
+      ).toBeNull()
+      expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(2)
+    }
     await renderSimulationPreview({ root, circuitJson: null })
     expect(document.querySelector(".simv")).toBeNull()
   } finally {

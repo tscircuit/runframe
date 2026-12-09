@@ -33,7 +33,7 @@ export default {
       defaultActiveTab="analog_simulation"
       allowSelectingVersion={false}
       showToggleFullScreen={false}
-      hideSchematicInAnalogSimulation={false}
+      showSchematicInSimulation
     />
   ),
   "AC magnitude and phase": () => savedResults(results.ac as CircuitJson),

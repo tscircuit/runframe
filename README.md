@@ -52,7 +52,7 @@ Use `defaultActiveTab="system"` to open it initially, or
 
 The Simulation tab uses `SimulationChartsViewer` from `@tscircuit/simulation-charts-viewer` for saved voltage/current traces, AC results, and DC operating points. Click a plot to pin or move a sample; Unpin or Escape releases it. Loading and errors follow the host simulation state.
 
-The previous combined schematic/graph view remains available with `hideSchematicInAnalogSimulation={false}`. The default is now true, which uses the standalone results viewer.
+Use `showSchematicInSimulation={true}` for the combined schematic/graph view. It defaults to false for the standalone results viewer. The deprecated `hideSchematicInAnalogSimulation` prop remains supported with the inverse value; the new prop takes precedence when both are supplied.
 
 If you already have circuit JSON and just want to display it:
 

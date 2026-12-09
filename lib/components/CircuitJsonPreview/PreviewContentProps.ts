@@ -54,8 +54,12 @@ export interface PreviewContentProps {
     className?: string
   }
   /**
-   * Show simulation results without the schematic. Defaults to true for the
-   * standalone viewer. Set false to retain the combined schematic/graph view.
+   * Show the schematic alongside simulation results. Defaults to false.
+   */
+  showSchematicInSimulation?: boolean
+  /**
+   * @deprecated Use showSchematicInSimulation with the inverse value.
+   * showSchematicInSimulation takes precedence when both props are supplied.
    */
   hideSchematicInAnalogSimulation?: boolean
   showCodeTab?: boolean

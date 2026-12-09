@@ -38,7 +38,7 @@ const parseTabFromHash = (): TabId => {
   const params = new URLSearchParams(hash)
   const tab = params.get("tab")?.toLowerCase()?.trim()
   if (!tab) return "pcb"
-  if (["pcb", "schematic", "cad"].includes(tab)) return tab as TabId
+  if (["pcb", "schematic", "cad", "stackup"].includes(tab)) return tab as TabId
   return "pcb" as TabId
 }
 

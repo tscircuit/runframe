@@ -36,6 +36,23 @@ circuit.add(
 )
 ```
 
+### PCB stackup
+
+Choose **Stackup** from **More views** to inspect the physical PCB layers using
+`@tscircuit/pcb-stackup-viewer`. The view includes copper, solder mask, core/prepreg
+materials and thicknesses, with through, blind and buried via spans. Select a
+layer or via for its properties; switch mm/mil, drag to pan, scroll to zoom, or
+use Fit. For circuits containing multiple boards, use the viewer's Board selector.
+
+Use `defaultActiveTab="stackup"` to open it initially,
+`availableTabs={["stackup"]}` for a Stackup-only preview, or
+`activeTab="stackup"` when the host controls navigation. The standalone runner
+also accepts `#tab=stackup`. A board without a `pcb_stackup` record shows the
+viewer's empty state.
+
+The Cosmos **example67-pcb-stackup** examples demonstrate a six-layer stack,
+multiple boards, and missing physical construction.
+
 ### System block diagrams
 
 Choose **System** from the **More views** dropdown to display system block

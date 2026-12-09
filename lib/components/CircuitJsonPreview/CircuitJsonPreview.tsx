@@ -28,6 +28,7 @@ import {
 import { AssemblyViewer, PinoutViewer } from "@tscircuit/assembly-viewer"
 import { SystemBlockViewer } from "@tscircuit/system-block-viewer"
 import { DrawingViewer } from "@tscircuit/drawing-viewer"
+import { PcbStackupViewer } from "@tscircuit/pcb-stackup-viewer"
 import PreviewEmptyState from "../PreviewEmptyState"
 import { CircuitJsonTableViewer } from "../CircuitJsonTableViewer/CircuitJsonTableViewer"
 import { BomTable } from "../BomTable"
@@ -93,6 +94,7 @@ declare global {
 const previewPanelHeightClassName = "rf-h-[620px] rf-min-h-full rf-max-h-full"
 
 const dropdownMenuItems = [
+  "stackup",
   "system",
   "assembly",
   "drawing",
@@ -754,6 +756,22 @@ export const CircuitJsonPreview = ({
             </TabsContent>
           )}
 
+          {(!availableTabs || availableTabs.includes("stackup")) && (
+            <TabsContent value="stackup" className="rf-min-h-0">
+              <div className={previewPanelHeightClassName}>
+                <ErrorBoundary
+                  resetKeys={[circuitJson]}
+                  fallback={<div role="alert">Error loading PCB stackup</div>}
+                >
+                  {circuitJson ? (
+                    <PcbStackupViewer circuitJson={circuitJson} />
+                  ) : (
+                    <PreviewEmptyState onRunClicked={onRunClicked} />
+                  )}
+                </ErrorBoundary>
+              </div>
+            </TabsContent>
+          )}
           {(!availableTabs || availableTabs.includes("system")) && (
             <TabsContent value="system" className="rf-min-h-0">
               <div className={previewPanelHeightClassName}>

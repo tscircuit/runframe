@@ -526,7 +526,9 @@ export const CircuitJsonPreview = ({
                       {!["pcb", "cad", "schematic"].includes(activeTab) && (
                         <TabsTrigger value={activeTab}>
                           {activeExtraTab?.tabName ??
-                            capitalizeFirstLetters(activeTab)}
+                            (activeTab === "analog_simulation"
+                              ? "Simulation"
+                              : capitalizeFirstLetters(activeTab))}
                         </TabsTrigger>
                       )}
                       <DropdownMenu>
@@ -576,7 +578,9 @@ export const CircuitJsonPreview = ({
                                   <CheckIcon className="rf-w-3 rf-h-3" />
                                 )}
                                 <div className="rf-pr-2">
-                                  {capitalizeFirstLetters(item)}
+                                  {item === "analog_simulation"
+                                    ? "Simulation"
+                                    : capitalizeFirstLetters(item)}
                                 </div>
                                 {item === "errors" &&
                                   ((circuitJsonErrors &&
@@ -900,9 +904,7 @@ export const CircuitJsonPreview = ({
               <div
                 className={cn("rf-overflow-auto", previewPanelHeightClassName)}
               >
-                <ErrorBoundary
-                  fallback={<div>Error loading Analog Simulation</div>}
-                >
+                <ErrorBoundary fallback={<div>Error loading simulation</div>}>
                   {circuitJson ? (
                     !hideSchematicInAnalogSimulation &&
                     !isAnalogSimulationGraphPending &&

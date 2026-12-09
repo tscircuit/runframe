@@ -1,9 +1,12 @@
 import { expect, mock, test } from "bun:test"
 import { JSDOM } from "jsdom"
 import { act } from "react"
-import { createRoot } from "react-dom/client"
+import { createRoot, type Root } from "react-dom/client"
 import { any_circuit_element, type CircuitJson } from "circuit-json"
-import type { PreviewContentProps } from "../../lib/components/CircuitJsonPreview/PreviewContentProps"
+import type {
+  PreviewContentProps,
+  TabId,
+} from "../../lib/components/CircuitJsonPreview/PreviewContentProps"
 import {
   multipleBoardStackupCircuitJson,
   sixLayerStackupCircuitJson,
@@ -32,6 +35,58 @@ mock.module("@tscircuit/assembly-viewer", () => ({
 mock.module("lib/components/PcbViewerWithContainerHeight", () => ({
   PcbViewerWithContainerHeight: () => null,
 }))
+
+interface StackupPreviewTestContext {
+  root: Root
+  requestedTabs: TabId[]
+}
+
+const renderPreview = async (
+  previewProps: Partial<PreviewContentProps>,
+  { root, requestedTabs }: StackupPreviewTestContext,
+) => {
+  const { CircuitJsonPreview } = await import(
+    "../../lib/components/CircuitJsonPreview/CircuitJsonPreview"
+  )
+  await act(async () =>
+    root.render(
+      <CircuitJsonPreview
+        circuitJson={sixLayerStackupCircuitJson}
+        allowSelectingVersion={false}
+        showToggleFullScreen={false}
+        onActiveTabChange={(tab) => requestedTabs.push(tab)}
+        {...previewProps}
+      />,
+    ),
+  )
+}
+
+const getPreviewElement = <T extends Element = HTMLElement>(
+  selector: string,
+): T => {
+  const element = document.querySelector<T>(selector)
+  if (!element) throw new Error(`Missing element: ${selector}`)
+  return element
+}
+
+const openMoreViews = async () =>
+  act(async () => {
+    getPreviewElement('[aria-label="More views"]').dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    )
+  })
+
+const selectStackup = async () => {
+  await openMoreViews()
+  const menuItem = [
+    ...document.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+  ].find((menuItem) => menuItem.textContent === "Stackup")
+  expect(menuItem).toBeDefined()
+  await act(async () => menuItem!.click())
+}
+
+const getStackupPropertiesText = () =>
+  getPreviewElement('[aria-label="Stackup properties"]').textContent
 
 test("Stackup integrates the actual viewer and follows preview navigation", async () => {
   for (const element of multipleBoardStackupCircuitJson)
@@ -73,104 +128,95 @@ test("Stackup integrates the actual viewer and follows preview navigation", asyn
     },
   })
   const root = createRoot(document.getElementById("root")!)
-  const { CircuitJsonPreview } = await import(
-    "../../lib/components/CircuitJsonPreview/CircuitJsonPreview"
-  )
-  const requests: string[] = []
-  const render = async (props: Partial<PreviewContentProps> = {}) => {
-    await act(async () =>
-      root.render(
-        <CircuitJsonPreview
-          circuitJson={sixLayerStackupCircuitJson}
-          allowSelectingVersion={false}
-          showToggleFullScreen={false}
-          onActiveTabChange={(tab) => requests.push(tab)}
-          {...props}
-        />,
-      ),
-    )
-  }
-  const get = (selector: string) => {
-    const element = document.querySelector<HTMLElement>(selector)
-    if (!element) throw new Error(`Missing element: ${selector}`)
-    return element
-  }
-  const openMoreViews = async () =>
-    act(async () => {
-      get('[aria-label="More views"]').dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-      )
-    })
-  const selectStackup = async () => {
-    await openMoreViews()
-    const item = [
-      ...document.querySelectorAll<HTMLElement>('[role="menuitem"]'),
-    ].find((item) => item.textContent === "Stackup")
-    expect(item).toBeDefined()
-    await act(async () => item!.click())
-  }
-  const properties = () => get('[aria-label="Stackup properties"]').textContent
+  const requestedTabs: TabId[] = []
+  const previewContext: StackupPreviewTestContext = { root, requestedTabs }
   try {
-    await render()
+    await renderPreview({}, previewContext)
     expect(
       document.querySelector('[aria-label="PCB stackup viewport"]'),
     ).toBeNull()
     await selectStackup()
-    expect(get('[role="tab"][data-state="active"]').textContent).toBe("Stackup")
-    expect(requests.at(-1)).toBe("stackup")
     expect(
-      get("svg[data-pcb-board-id]").getAttribute("data-pcb-board-id"),
+      getPreviewElement('[role="tab"][data-state="active"]').textContent,
+    ).toBe("Stackup")
+    expect(requestedTabs.at(-1)).toBe("stackup")
+    expect(
+      getPreviewElement("svg[data-pcb-board-id]").getAttribute(
+        "data-pcb-board-id",
+      ),
     ).toBe("six_layer_controller")
     expect(
       document.querySelectorAll("[data-stackup-layer-index]"),
     ).toHaveLength(13)
     expect(document.querySelectorAll("[data-pcb-via-ids]")).toHaveLength(3)
     await act(async () =>
-      get('[data-stackup-layer-index="4"]').dispatchEvent(
+      getPreviewElement('[data-stackup-layer-index="4"]').dispatchEvent(
         new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
       ),
     )
-    expect(properties()).toContain("FR-4")
-    expect(properties()).toContain("0.405 mm")
+    expect(getStackupPropertiesText()).toContain("FR-4")
+    expect(getStackupPropertiesText()).toContain("0.405 mm")
     await act(async () =>
-      get('[aria-label="Thickness units"] button:last-child').click(),
+      getPreviewElement(
+        '[aria-label="Thickness units"] button:last-child',
+      ).click(),
     )
-    expect(properties()).toContain("15.9449 mil")
-    expect(get("svg[data-pcb-board-id]").textContent).toContain("Thk (mil)")
+    expect(getStackupPropertiesText()).toContain("15.9449 mil")
+    expect(getPreviewElement("svg[data-pcb-board-id]").textContent).toContain(
+      "Thk (mil)",
+    )
 
-    await render({ circuitJson: multipleBoardStackupCircuitJson })
-    const boardSelect = get('select[aria-label="Board"]') as HTMLSelectElement
+    await renderPreview(
+      { circuitJson: multipleBoardStackupCircuitJson },
+      previewContext,
+    )
+    const boardSelect = getPreviewElement<HTMLSelectElement>(
+      'select[aria-label="Board"]',
+    )
     await act(async () => {
       boardSelect.value = "two_layer_sensor"
       boardSelect.dispatchEvent(new Event("change", { bubbles: true }))
     })
     expect(
-      get("svg[data-pcb-board-id]").getAttribute("data-pcb-board-id"),
+      getPreviewElement("svg[data-pcb-board-id]").getAttribute(
+        "data-pcb-board-id",
+      ),
     ).toBe("two_layer_sensor")
     expect(
       document.querySelectorAll("[data-stackup-layer-index]"),
     ).toHaveLength(3)
-    expect(get("[data-pcb-via-ids]").getAttribute("data-pcb-via-ids")).toBe(
-      '["sensor_via"]',
-    )
-    await render({ circuitJson: [...sixLayerStackupCircuitJson] })
     expect(
-      get("svg[data-pcb-board-id]").getAttribute("data-pcb-board-id"),
-    ).toBe("six_layer_controller")
-    expect(properties()).toContain("Inspect a layer or via")
-
-    await render({ availableTabs: ["pcb", "stackup"], activeTab: "pcb" })
-    await selectStackup()
-    expect(requests.at(-1)).toBe("stackup")
-    expect(get('[role="tab"][data-state="active"]').textContent).toContain(
-      "PCB",
+      getPreviewElement("[data-pcb-via-ids]").getAttribute("data-pcb-via-ids"),
+    ).toBe('["sensor_via"]')
+    await renderPreview(
+      { circuitJson: [...sixLayerStackupCircuitJson] },
+      previewContext,
     )
-    await render({ availableTabs: ["pcb", "stackup"], activeTab: "stackup" })
+    expect(
+      getPreviewElement("svg[data-pcb-board-id]").getAttribute(
+        "data-pcb-board-id",
+      ),
+    ).toBe("six_layer_controller")
+    expect(getStackupPropertiesText()).toContain("Inspect a layer or via")
+
+    await renderPreview(
+      { availableTabs: ["pcb", "stackup"], activeTab: "pcb" },
+      previewContext,
+    )
+    await selectStackup()
+    expect(requestedTabs.at(-1)).toBe("stackup")
+    expect(
+      getPreviewElement('[role="tab"][data-state="active"]').textContent,
+    ).toContain("PCB")
+    await renderPreview(
+      { availableTabs: ["pcb", "stackup"], activeTab: "stackup" },
+      previewContext,
+    )
     expect(
       document.querySelector('[aria-label="PCB stackup viewport"]'),
     ).not.toBeNull()
 
-    await render({ availableTabs: ["pcb"] })
+    await renderPreview({ availableTabs: ["pcb"] }, previewContext)
     await openMoreViews()
     expect(
       [...document.querySelectorAll('[role="menuitem"]')].some(
@@ -182,32 +228,51 @@ test("Stackup integrates the actual viewer and follows preview navigation", asyn
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
       ),
     )
-    await render({ availableTabs: ["stackup"], defaultActiveTab: "stackup" })
-    expect(get('[role="tab"][data-state="active"]').textContent).toBe("Stackup")
+    await renderPreview(
+      { availableTabs: ["stackup"], defaultActiveTab: "stackup" },
+      previewContext,
+    )
+    expect(
+      getPreviewElement('[role="tab"][data-state="active"]').textContent,
+    ).toBe("Stackup")
 
-    await render({ availableTabs: ["stackup"], circuitJson: null })
+    await renderPreview(
+      { availableTabs: ["stackup"], circuitJson: null },
+      previewContext,
+    )
     expect(document.querySelector("svg[data-pcb-board-id]")).toBeNull()
     expect(document.body.textContent).toContain("Tip:")
-    await render({
-      availableTabs: ["stackup"],
-      circuitJson: sixLayerStackupCircuitJson.filter(
-        (element) => element.type === "pcb_board",
-      ),
-    })
+    await renderPreview(
+      {
+        availableTabs: ["stackup"],
+        circuitJson: sixLayerStackupCircuitJson.filter(
+          (element) => element.type === "pcb_board",
+        ),
+      },
+      previewContext,
+    )
     expect(document.body.textContent).toContain("No physical stackup available")
-    const invalid = sixLayerStackupCircuitJson.map((element) =>
+    const invalidCircuitJson = sixLayerStackupCircuitJson.map<
+      CircuitJson[number]
+    >((element) =>
       element.type === "pcb_via"
         ? { ...element, layers: ["top", "inner8"] }
         : element,
-    ) as CircuitJson
-    await render({ availableTabs: ["stackup"], circuitJson: invalid })
-    expect(get('[role="alert"]').textContent).toContain(
+    )
+    await renderPreview(
+      { availableTabs: ["stackup"], circuitJson: invalidCircuitJson },
+      previewContext,
+    )
+    expect(getPreviewElement('[role="alert"]').textContent).toContain(
       "Unable to render stackup",
     )
-    await render({
-      availableTabs: ["stackup"],
-      circuitJson: [...sixLayerStackupCircuitJson],
-    })
+    await renderPreview(
+      {
+        availableTabs: ["stackup"],
+        circuitJson: [...sixLayerStackupCircuitJson],
+      },
+      previewContext,
+    )
     expect(document.querySelector('[role="alert"]')).toBeNull()
     expect(
       document.querySelectorAll("[data-stackup-layer-index]"),

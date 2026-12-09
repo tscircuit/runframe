@@ -46,9 +46,9 @@ use Fit. For circuits containing multiple boards, use the viewer's Board selecto
 
 Use `defaultActiveTab="stackup"` to open it initially,
 `availableTabs={["stackup"]}` for a Stackup-only preview, or
-`activeTab="stackup"` when the host controls navigation. The standalone runner
-also accepts `#tab=stackup`. A board without a `pcb_stackup` record shows the
-viewer's empty state.
+`activeTab="stackup"` when the host controls navigation. The standalone runner's
+initial URL tab selection supports PCB, Schematic, and 3D views. A board without a
+`pcb_stackup` record shows the viewer's empty state.
 
 The Cosmos **example67-pcb-stackup** examples demonstrate a six-layer stack,
 multiple boards, and missing physical construction.

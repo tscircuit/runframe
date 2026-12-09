@@ -1,8 +1,7 @@
 {
   "compilerOptions": {
     // Enable latest features
-    // The source-only stackup viewer iterates DOM NodeLists.
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "lib": ["ESNext", "DOM"],
     "target": "ES2020",
     "module": "ESNext",
     "moduleDetection": "force",

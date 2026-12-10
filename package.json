@@ -63,7 +63,7 @@
     "@tscircuit/props": "^0.0.719",
     "@tscircuit/schematic-trace-solver": "^0.0.196",
     "@tscircuit/schematic-viewer": "^2.0.114",
-    "@tscircuit/simulation-charts-viewer": "https://jscdn.tscircuit.com/@tscircuit/simulation-charts-viewer/0.1.3.tgz",
+    "@tscircuit/simulation-charts-viewer": "https://jscdn.tscircuit.com/@tscircuit/simulation-charts-viewer/0.1.4.tgz",
     "@tscircuit/system-block-viewer": "https://jscdn.tscircuit.com/@tscircuit/system-block-viewer/0.0.5.tgz",
     "@types/bun": "latest",
     "@types/debug": "^4.1.12",

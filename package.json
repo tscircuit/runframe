@@ -129,7 +129,7 @@
   },
   "dependencies": {
     "@tscircuit/core": "^0.0.2293",
-    "@tscircuit/eval": "0.0.1894",
+    "@tscircuit/eval": "0.0.1895",
     "@tscircuit/pcb-stackup-viewer": "github:tscircuit/pcb-stackup-viewer#a36ea245c600d274c0269b3bef41b90d46311bac",
     "@tscircuit/solver-utils": "^0.0.16",
     "debug": "^4.4.0",

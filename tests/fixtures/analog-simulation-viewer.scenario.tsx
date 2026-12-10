@@ -276,6 +276,41 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
     }
     await renderSimulationPreview({ root, circuitJson: null })
     expect(document.querySelector(".simv")).toBeNull()
+
+    // Exercise the actual Cosmos fixtures through RunFrame's saved-file path.
+    const { default: BuckConverterFixture } = await import(
+      "../../examples/example68-buck-converter-simulation.fixture"
+    )
+    await act(async () => root.render(<BuckConverterFixture />))
+    expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(2)
+    expect(document.querySelectorAll(".simv-trace")).toHaveLength(4)
+    expect(document.querySelector('.simv [role="alert"]')).toBeNull()
+
+    const { default: RcLowPassFixture } = await import(
+      "../../examples/example69-rc-low-pass-simulation.fixture"
+    )
+    await act(async () => root.render(<RcLowPassFixture />))
+    expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(2)
+    expect(document.querySelector('[aria-label="AC view"]')).not.toBeNull()
+    expect(document.querySelector('.simv [role="alert"]')).toBeNull()
+
+    const { default: DigitalChannelFixture } = await import(
+      "../../examples/example70-digital-channel-simulation.fixture"
+    )
+    await act(async () => root.render(<DigitalChannelFixture />))
+    expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(1)
+    expect(document.querySelectorAll(".simv-trace")).toHaveLength(2)
+    const result = document.querySelector<HTMLSelectElement>(
+      '[aria-label="Result"]',
+    )!
+    await act(async () => {
+      result.value = "recorded-receiver-eye"
+      result.dispatchEvent(new Event("change", { bubbles: true }))
+    })
+    expect(
+      document.querySelectorAll(".simv-plot svg path[data-series-id]").length,
+    ).toBeGreaterThan(40)
+    expect(document.querySelector('.simv [role="alert"]')).toBeNull()
   } finally {
     await act(async () => root.unmount())
     dom.window.close()

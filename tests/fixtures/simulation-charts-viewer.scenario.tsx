@@ -181,18 +181,11 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
       root,
       circuitJson: results.ac as CircuitJson,
     })
-    expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(3)
-    const acView = document.querySelector<HTMLSelectElement>(
-      '[aria-label="AC view"]',
-    )!
-    await act(async () => {
-      acView.value = "phase"
-      acView.dispatchEvent(new Event("change", { bubbles: true }))
-    })
-    expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(1)
+    expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(2)
+    expect(document.querySelector('[aria-label="AC view"]')).toBeNull()
     expect(
       document.querySelector('svg[aria-label="Phase versus Frequency"]'),
-    ).not.toBeNull()
+    ).toBeNull()
 
     await renderSimulationPreview({
       root,
@@ -247,8 +240,11 @@ test("the real viewer renders results, inspection, loading, errors and replaceme
       "../../examples/example69-rc-low-pass-simulation.fixture"
     )
     await act(async () => root.render(<RcLowPassFixture />))
-    expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(2)
-    expect(document.querySelector('[aria-label="AC view"]')).not.toBeNull()
+    expect(document.querySelectorAll(".simv-plot svg")).toHaveLength(1)
+    expect(document.querySelector('[aria-label="AC view"]')).toBeNull()
+    expect(
+      document.querySelector('svg[aria-label="Phase versus Frequency"]'),
+    ).toBeNull()
     expect(document.querySelector('.simv [role="alert"]')).toBeNull()
 
     const { default: DigitalChannelFixture } = await import(

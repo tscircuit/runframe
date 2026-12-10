@@ -92,7 +92,7 @@ export default () => {
   if (isLoading) {
     return (
       <div style={{ padding: "20px", textAlign: "center" }}>
-        <h2>Analog Simulation Viewer Example</h2>
+        <h2>Simulation Viewer Example</h2>
         <p>Converting TSX to CircuitJSON and running SPICE simulation...</p>
         <div
           style={{
@@ -112,7 +112,7 @@ export default () => {
   if (error) {
     return (
       <div style={{ padding: "20px", textAlign: "center" }}>
-        <h2>Analog Simulation Viewer Example</h2>
+        <h2>Simulation Viewer Example</h2>
         <div
           style={{
             display: "inline-block",

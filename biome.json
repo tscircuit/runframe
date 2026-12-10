@@ -8,6 +8,7 @@
     "indentStyle": "space"
   },
   "files": {
+    "maxSize": 2000000,
     "ignore": ["cosmos-export", "dist", "package.json", "*.generated.ts"]
   },
   "javascript": {

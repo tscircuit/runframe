@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { hasSimulationAnalysisResult } from "lib/utils/has-simulation-analysis-result"
 
-test("recognizes every analog simulation analysis result", () => {
+test("recognizes simulation analysis results", () => {
   const resultTypes = [
     "simulation_transient_voltage_graph",
     "simulation_transient_current_graph",

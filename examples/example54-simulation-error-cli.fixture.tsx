@@ -2,9 +2,9 @@ import { RunFrameForCli } from "lib/components/RunFrameForCli/RunFrameForCli"
 import { useEffect } from "react"
 import { isFileApiAccessible } from "./utils/isFileApiAccessible.ts"
 
-const mainComponentPath = "analog-simulation-error.circuit.json"
+const mainComponentPath = "simulation-error.circuit.json"
 
-const analogSimulationErrorCircuitJson = JSON.stringify(
+const simulationErrorCircuitJson = JSON.stringify(
   [
     {
       type: "source_component",
@@ -37,7 +37,7 @@ const analogSimulationErrorCircuitJson = JSON.stringify(
 export default () => {
   if (typeof window !== "undefined") {
     window.TSCIRCUIT_DEFAULT_MAIN_COMPONENT_PATH = mainComponentPath
-    window.localStorage.setItem("runframe-active-tab", "analog_simulation")
+    window.localStorage.setItem("runframe-active-tab", "simulation")
 
     const params = new URLSearchParams(window.location.hash.slice(1))
     params.set("file", mainComponentPath)
@@ -50,7 +50,7 @@ export default () => {
   }
 
   useEffect(() => {
-    const seedAnalogSimulationErrorFixture = async () => {
+    const seedSimulationErrorFixture = async () => {
       await fetch("/api/events/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -62,7 +62,7 @@ export default () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           file_path: mainComponentPath,
-          text_content: analogSimulationErrorCircuitJson,
+          text_content: simulationErrorCircuitJson,
         }),
       })
 
@@ -85,15 +85,15 @@ export default () => {
       })
     }
 
-    seedAnalogSimulationErrorFixture().catch((error) => {
-      console.error("Failed to seed analog simulation error fixture", error)
+    seedSimulationErrorFixture().catch((error) => {
+      console.error("Failed to seed simulation error fixture", error)
     })
   }, [])
 
   if (!isFileApiAccessible()) {
     return (
       <div>
-        <h1>RunFrameForCli analog simulation error</h1>
+        <h1>RunFrameForCli simulation error</h1>
         <p>Run this fixture locally so the file API is available.</p>
       </div>
     )

@@ -21,6 +21,7 @@ export type TabId =
   | ExtraRunFrameTabId
   | "code"
   | "pcb"
+  | "stackup"
   | "schematic"
   | "system"
   | "assembly"

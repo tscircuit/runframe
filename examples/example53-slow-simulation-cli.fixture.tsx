@@ -2,9 +2,9 @@ import { RunFrameForCli } from "lib/components/RunFrameForCli/RunFrameForCli"
 import { useEffect } from "react"
 import { isFileApiAccessible } from "./utils/isFileApiAccessible.ts"
 
-const mainComponentPath = "slow-analog-sim.circuit.tsx"
+const mainComponentPath = "slow-simulation.circuit.tsx"
 
-const slowAnalogSimulationCircuit = `
+const slowSimulationCircuit = `
 export default () => (
   <board width="48mm" height="22mm" routingDisabled schMaxTraceDistance={10}>
     <voltagesource name="V1" voltage="5V" schX={-5} schY={0} />
@@ -55,7 +55,7 @@ export default () => {
   }
 
   useEffect(() => {
-    const seedSlowAnalogSimulationFixture = async () => {
+    const seedSlowSimulationFixture = async () => {
       await fetch("/api/events/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -67,7 +67,7 @@ export default () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           file_path: mainComponentPath,
-          text_content: slowAnalogSimulationCircuit,
+          text_content: slowSimulationCircuit,
         }),
       })
 
@@ -90,15 +90,15 @@ export default () => {
       })
     }
 
-    seedSlowAnalogSimulationFixture().catch((error) => {
-      console.error("Failed to seed slow analog simulation fixture", error)
+    seedSlowSimulationFixture().catch((error) => {
+      console.error("Failed to seed slow simulation fixture", error)
     })
   }, [])
 
   if (!isFileApiAccessible()) {
     return (
       <div>
-        <h1>RunFrameForCli slow analog simulation</h1>
+        <h1>RunFrameForCli slow simulation</h1>
         <p>Run this fixture locally so the file API is available.</p>
       </div>
     )

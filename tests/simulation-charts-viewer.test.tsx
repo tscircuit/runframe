@@ -6,7 +6,7 @@ test(
   () =>
     runIsolatedUiTest(
       new URL(
-        "./fixtures/analog-simulation-viewer.scenario.tsx",
+        "./fixtures/simulation-charts-viewer.scenario.tsx",
         import.meta.url,
       ),
     ),

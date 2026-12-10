@@ -10,8 +10,8 @@ export default () => (
       <RunFrame
         fsMap={fsMap}
         mainComponentPath={fileName}
-        availableTabs={["analog_simulation", "schematic", "circuit_json"]}
-        defaultActiveTab="analog_simulation"
+        availableTabs={["simulation", "schematic", "circuit_json"]}
+        defaultActiveTab="simulation"
         showFileMenu={false}
         showToggleFullScreen={false}
       />

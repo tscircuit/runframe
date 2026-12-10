@@ -8,8 +8,8 @@ const savedResults = (circuitJson: CircuitJson) => (
   <RunFrame
     fsMap={{ "simulation.circuit.json": JSON.stringify(circuitJson) }}
     mainComponentPath="simulation.circuit.json"
-    availableTabs={["analog_simulation", "circuit_json"]}
-    defaultActiveTab="analog_simulation"
+    availableTabs={["simulation", "circuit_json"]}
+    defaultActiveTab="simulation"
     showFileMenu={false}
     showToggleFullScreen={false}
   />
@@ -26,16 +26,6 @@ export default {
     savedResults(multiProbeResults.graphs as CircuitJson),
   "Four-probe scope": () =>
     savedResults(multiProbeResults.scope as CircuitJson),
-  "Combined schematic and graphs": () => (
-    <CircuitJsonPreview
-      circuitJson={results.transient as CircuitJson}
-      availableTabs={["analog_simulation"]}
-      defaultActiveTab="analog_simulation"
-      allowSelectingVersion={false}
-      showToggleFullScreen={false}
-      showSchematicInSimulation
-    />
-  ),
   "AC magnitude and phase": () => savedResults(results.ac as CircuitJson),
   "DC operating point": () => savedResults(results.dc as CircuitJson),
   "Multiple experiments": () =>
@@ -48,8 +38,8 @@ export default {
     <CircuitJsonPreview
       circuitJson={pendingCircuit}
       isRunningCode
-      availableTabs={["analog_simulation"]}
-      defaultActiveTab="analog_simulation"
+      availableTabs={["simulation"]}
+      defaultActiveTab="simulation"
       allowSelectingVersion={false}
       showToggleFullScreen={false}
     />
@@ -67,8 +57,8 @@ export default {
             "SPICE simulation failed: transient analysis did not converge",
         },
       ]}
-      availableTabs={["analog_simulation"]}
-      defaultActiveTab="analog_simulation"
+      availableTabs={["simulation"]}
+      defaultActiveTab="simulation"
       allowSelectingVersion={false}
       showToggleFullScreen={false}
     />

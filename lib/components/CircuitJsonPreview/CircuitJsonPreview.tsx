@@ -22,7 +22,6 @@ import {
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary"
 import { ErrorTabContent } from "../ErrorTabContent/ErrorTabContent"
 import {
-  AnalogSimulationViewer,
   SchematicViewer,
   useSchematicViewerController,
 } from "@tscircuit/schematic-viewer"
@@ -100,7 +99,7 @@ const dropdownMenuItems = [
   "assembly",
   "drawing",
   "pinout",
-  "analog_simulation",
+  "simulation",
   "bom",
   "circuit_json",
   "errors",
@@ -167,8 +166,6 @@ export const CircuitJsonPreview = ({
   isCli = false,
   projectName,
   schematicSvgOptions,
-  hideSchematicInAnalogSimulation,
-  showSchematicInSimulation = hideSchematicInAnalogSimulation === false,
   onRerunWithDebug,
   solverEvents,
   autoroutingPhases,
@@ -243,7 +240,7 @@ export const CircuitJsonPreview = ({
       }
     : undefined
 
-  const isAnalogSimulationGraphPending = useMemo(() => {
+  const isSimulationPending = useMemo(() => {
     if (!circuitJson || !isRunningCode) return false
     if (circuitJsonErrors?.length) return false
 
@@ -253,7 +250,7 @@ export const CircuitJsonPreview = ({
     return hasSimulationExperiment && !hasSimulationAnalysisResult(circuitJson)
   }, [circuitJson, circuitJsonErrors, isRunningCode])
 
-  const analogSimulationError = useMemo(() => {
+  const simulationError = useMemo(() => {
     return circuitJsonErrors?.find((e) => e.type.startsWith("simulation_"))
   }, [circuitJsonErrors])
 
@@ -529,9 +526,7 @@ export const CircuitJsonPreview = ({
                       {!["pcb", "cad", "schematic"].includes(activeTab) && (
                         <TabsTrigger value={activeTab}>
                           {activeExtraTab?.tabName ??
-                            (activeTab === "analog_simulation"
-                              ? "Simulation"
-                              : capitalizeFirstLetters(activeTab))}
+                            capitalizeFirstLetters(activeTab)}
                         </TabsTrigger>
                       )}
                       <DropdownMenu>
@@ -581,9 +576,7 @@ export const CircuitJsonPreview = ({
                                   <CheckIcon className="rf-w-3 rf-h-3" />
                                 )}
                                 <div className="rf-pr-2">
-                                  {item === "analog_simulation"
-                                    ? "Simulation"
-                                    : capitalizeFirstLetters(item)}
+                                  {capitalizeFirstLetters(item)}
                                 </div>
                                 {item === "errors" &&
                                   ((circuitJsonErrors &&
@@ -918,29 +911,19 @@ export const CircuitJsonPreview = ({
             />
           )}
 
-          {(!availableTabs || availableTabs.includes("analog_simulation")) && (
-            <TabsContent value="analog_simulation" className="rf-min-h-0">
+          {(!availableTabs || availableTabs.includes("simulation")) && (
+            <TabsContent value="simulation" className="rf-min-h-0">
               <div
                 className={cn("rf-overflow-auto", previewPanelHeightClassName)}
               >
                 <ErrorBoundary fallback={<div>Error loading simulation</div>}>
                   {circuitJson ? (
-                    showSchematicInSimulation &&
-                    !isAnalogSimulationGraphPending &&
-                    !analogSimulationError ? (
-                      <AnalogSimulationViewer
-                        circuitJson={circuitJson}
-                        hideSchematic={false}
-                        containerStyle={{ height: "100%" }}
-                      />
-                    ) : (
-                      <SimulationChartsViewer
-                        circuitJson={circuitJson}
-                        isLoading={isAnalogSimulationGraphPending}
-                        error={analogSimulationError?.message}
-                        containerStyle={{ height: "100%" }}
-                      />
-                    )
+                    <SimulationChartsViewer
+                      circuitJson={circuitJson}
+                      isLoading={isSimulationPending}
+                      error={simulationError?.message}
+                      containerStyle={{ height: "100%" }}
+                    />
                   ) : (
                     <PreviewEmptyState onRunClicked={onRunClicked} />
                   )}

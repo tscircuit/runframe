@@ -28,7 +28,7 @@ export type TabId =
   | "drawing"
   | "pinout"
   | "cad"
-  | "analog_simulation"
+  | "simulation"
   | "bom"
   | "circuit_json"
   | "errors"
@@ -54,15 +54,6 @@ export interface PreviewContentProps {
     css?: string
     className?: string
   }
-  /**
-   * Show the schematic alongside simulation results. Defaults to false.
-   */
-  showSchematicInSimulation?: boolean
-  /**
-   * @deprecated Use showSchematicInSimulation with the inverse value.
-   * showSchematicInSimulation takes precedence when both props are supplied.
-   */
-  hideSchematicInAnalogSimulation?: boolean
   showCodeTab?: boolean
   showRenderLogTab?: boolean
   codeTabContent?: React.ReactNode

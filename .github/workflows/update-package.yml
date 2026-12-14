@@ -14,9 +14,14 @@ on:
         required: true
         type: string
         default: '<PACKAGE_NAMES>'
+      stackup_viewer_version:
+        description: 'Published stackup viewer version (optional; otherwise latest)'
+        required: false
+        type: string
 
 env:
   PACKAGE_NAMES: ${{ inputs.package_names }}
+  STACKUP_VIEWER_VERSION: ${{ inputs.stackup_viewer_version }}
 
 jobs:
   update-package:
@@ -32,7 +37,11 @@ jobs:
           IFS=',' read -ra PACKAGES <<< "${{ env.PACKAGE_NAMES }}"
           for package in "${PACKAGES[@]}"; do
             if [[ -n "$package" ]]; then
-              bun update --latest "$package"
+              if [[ "$package" == "@tscircuit/pcb-stackup-viewer" ]]; then
+                bun run scripts/update-stackup-viewer.ts
+              else
+                bun update --latest "$package"
+              fi
             fi
           done
       - name: Close existing PRs

@@ -73,7 +73,6 @@
     "@types/three": "^0.179.0",
     "@vitejs/plugin-react": "^5.0.0",
     "autoprefixer": "^10.4.20",
-    "altiumts": "0.0.98",
     "chokidar-cli": "^3.0.0",
     "circuit-json": "^0.0.567",
     "circuit-json-to-altium": "github:tscircuit/circuit-json-to-altium#e84c648bad14243684b22c046ddc3157960fd198",
@@ -138,7 +137,6 @@
     "schematic-symbols": "^0.0.251"
   },
   "overrides": {
-    "circuit-json": "$circuit-json",
-    "altiumts": "0.0.98"
+    "circuit-json": "$circuit-json"
   }
 }

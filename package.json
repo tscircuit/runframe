@@ -59,6 +59,7 @@
     "@tscircuit/fake-snippets": "^0.0.163",
     "@tscircuit/file-server": "^0.0.32",
     "@tscircuit/internal-dynamic-import": "^0.0.18",
+    "@tscircuit/pcb-stackup-viewer": "github:tscircuit/pcb-stackup-viewer#a36ea245c600d274c0269b3bef41b90d46311bac",
     "@tscircuit/pcb-viewer": "^1.11.455",
     "@tscircuit/props": "^0.0.719",
     "@tscircuit/schematic-trace-solver": "^0.0.196",
@@ -130,7 +131,6 @@
   "dependencies": {
     "@tscircuit/core": "^0.0.2293",
     "@tscircuit/eval": "0.0.1895",
-    "@tscircuit/pcb-stackup-viewer": "github:tscircuit/pcb-stackup-viewer#a36ea245c600d274c0269b3bef41b90d46311bac",
     "@tscircuit/solver-utils": "^0.0.16",
     "debug": "^4.4.0",
     "format-si-unit": "^0.0.12",

@@ -75,7 +75,7 @@
     "autoprefixer": "^10.4.20",
     "chokidar-cli": "^3.0.0",
     "circuit-json": "^0.0.567",
-    "circuit-json-to-altium": "github:tscircuit/circuit-json-to-altium#1a50d0dd2c0737cf940d92c0315852dc0111dd87",
+    "circuit-json-to-altium": "github:tscircuit/circuit-json-to-altium#e84c648bad14243684b22c046ddc3157960fd198",
     "circuit-json-to-bom-csv": "^0.0.26",
     "circuit-json-to-gerber": "^0.0.129",
     "circuit-json-to-kicad": "^0.0.285",
@@ -137,7 +137,6 @@
     "schematic-symbols": "^0.0.251"
   },
   "overrides": {
-    "circuit-json": "$circuit-json",
-    "altiumts": "0.0.59"
+    "circuit-json": "$circuit-json"
   }
 }

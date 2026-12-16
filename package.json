@@ -78,7 +78,7 @@
     "circuit-json-to-altium": "github:tscircuit/circuit-json-to-altium#e84c648bad14243684b22c046ddc3157960fd198",
     "circuit-json-to-bom-csv": "^0.0.26",
     "circuit-json-to-gerber": "^0.0.131",
-    "circuit-json-to-kicad": "^0.0.285",
+    "circuit-json-to-kicad": "^0.0.287",
     "circuit-json-to-lbrn": "^0.0.74",
     "circuit-json-to-pnp-csv": "^0.0.18",
     "circuit-json-to-spice": "^0.0.52",

@@ -172,3 +172,52 @@ test("a previous session's list cannot clear the new session's failure", async (
   expect(request).toHaveBeenCalledTimes(2)
   expect(pending.size).toBe(1)
 })
+
+test("an in-flight file from a stopped poller cannot overwrite a new session", async () => {
+  const { request, pending } = setup()
+  const old = Promise.withResolvers<Response>()
+  request
+    .mockResolvedValueOnce(update())
+    .mockReturnValueOnce(old.promise)
+    .mockResolvedValueOnce(empty())
+  initial.startPolling()
+  await flush()
+  expect(request).toHaveBeenCalledTimes(2)
+  initial.stopPolling()
+  store.setState({ fsMap: new Map([["board.tsx", "current"]]) })
+  initial.startPolling()
+  await flush()
+  old.resolve(
+    Response.json({ file: { file_path: "board.tsx", text_content: "old" } }),
+  )
+  await flush()
+  expect(store.getState().fsMap.get("board.tsx")).toBe("current")
+  expect(store.getState().recentlySavedFiles).toEqual([])
+  expect(pending.size).toBe(1)
+})
+
+test("stopping during a file read abandons the rest of the batch", async () => {
+  const { request, pending } = setup()
+  const file = Promise.withResolvers<Response>()
+  const { event_list } = await update().json()
+  request
+    .mockResolvedValueOnce(
+      Response.json({
+        event_list: [
+          ...event_list,
+          { ...event_list[0], event_id: "2", file_path: "other.tsx" },
+        ],
+      }),
+    )
+    .mockReturnValueOnce(file.promise)
+  initial.startPolling()
+  await flush()
+  initial.stopPolling()
+  file.resolve(
+    Response.json({ file: { file_path: "board.tsx", text_content: "old" } }),
+  )
+  await flush()
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(store.getState().recentlySavedFiles).toEqual([])
+  expect(pending.size).toBe(0)
+})

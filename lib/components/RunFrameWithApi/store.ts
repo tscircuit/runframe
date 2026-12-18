@@ -178,6 +178,7 @@ export const useRunFrameStore = create<RunFrameState>()(
                 if (event.event_type === "FILE_UPDATED") {
                   fsUpdateCount++
                   const file = await getFileApi(event.file_path)
+                  if (activeSession !== session) return
                   // Don't update the manual edits file if we're the ones who changed it
                   if (
                     event.file_path === "manual_edits.json" &&

@@ -43,7 +43,10 @@ async function getEvents(since: string | null): Promise<FileUpdatedEvent[]> {
     ? `${API_BASE}/events/list?since=${encodeURIComponent(since)}`
     : `${API_BASE}/events/list`
   const response = await fetch(url)
+  if (!response.ok)
+    throw new Error(`Event list failed (HTTP ${response.status})`)
   const data = await response.json()
+  if (!Array.isArray(data.event_list)) throw new Error("Invalid event list")
   return data.event_list
 }
 
@@ -69,6 +72,12 @@ async function getInitialFilesFromApi(): Promise<Map<FilePath, FileContent>> {
 
 // Files that should not be tracked in recently saved
 const IGNORED_SAVED_FILES = ["manual-edits.json", "manual_edits.json"]
+
+// A stop/start pair can leave a request in flight from the previous mount.
+// Keep timer handles out of the public store and compare sessions by identity.
+type PollSession = { timer?: ReturnType<typeof setTimeout> }
+let activeSession: PollSession | undefined
+let pollError: Error | null = null
 
 // Create store
 export const useRunFrameStore = create<RunFrameState>()(
@@ -133,12 +142,17 @@ export const useRunFrameStore = create<RunFrameState>()(
       },
 
       startPolling: () => {
+        if (get().isPolling) return
+        const session: PollSession = {}
+        activeSession = session
+
         const poll = async () => {
           const state = get()
-          if (!state.isPolling) return
+          if (activeSession !== session) return
 
           try {
             const events = await getEvents(state.lastEventTime)
+            if (activeSession !== session) return
 
             if (events.length > 0) {
               // Update lastEventTime to most recent event
@@ -164,6 +178,7 @@ export const useRunFrameStore = create<RunFrameState>()(
                 if (event.event_type === "FILE_UPDATED") {
                   fsUpdateCount++
                   const file = await getFileApi(event.file_path)
+                  if (activeSession !== session) return
                   // Don't update the manual edits file if we're the ones who changed it
                   if (
                     event.file_path === "manual_edits.json" &&
@@ -191,12 +206,24 @@ export const useRunFrameStore = create<RunFrameState>()(
                 })
               }
             }
+
+            if (activeSession !== session) return
+            // File saves and direct reads share this field. Only dismiss
+            // the failure that polling itself reported.
+            const recovered = pollError && get().error === pollError
+            pollError = null
+            if (recovered) set({ error: null })
           } catch (error) {
-            set({ error: error as Error })
+            if (activeSession !== session) return
+            const currentError = get().error
+            if (!currentError || currentError === pollError) {
+              pollError =
+                error instanceof Error ? error : new Error(String(error))
+              set({ error: pollError })
+            }
           }
 
-          // Schedule next poll
-          setTimeout(poll, 1000)
+          if (activeSession === session) session.timer = setTimeout(poll, 1000)
         }
 
         set({ isPolling: true })
@@ -204,6 +231,9 @@ export const useRunFrameStore = create<RunFrameState>()(
       },
 
       stopPolling: () => {
+        if (activeSession?.timer !== undefined)
+          clearTimeout(activeSession.timer)
+        activeSession = undefined
         set({ isPolling: false })
       },
 

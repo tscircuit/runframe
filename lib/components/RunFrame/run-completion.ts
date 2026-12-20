@@ -7,7 +7,8 @@ export interface RunCompletedPayload {
 
 const isCircuitJsonError = (entry: any): boolean => {
   if (!entry || typeof entry !== "object") return false
-  if ("error_type" in entry) return true
+  if (typeof entry.error_type === "string" && entry.error_type.length > 0)
+    return true
   if (typeof entry.type === "string" && entry.type.includes("error"))
     return true
   return false

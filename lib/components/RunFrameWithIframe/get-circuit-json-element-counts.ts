@@ -13,7 +13,17 @@ export const getCircuitJsonElementCounts = (
   for (const element of circuitJson) {
     const type = (element as { type?: unknown } | null)?.type
     if (typeof type !== "string") continue
-    counts[type] = (counts[type] ?? 0) + 1
+    const nextCount = (Object.hasOwn(counts, type) ? counts[type] : 0) + 1
+    if (type === "__proto__") {
+      Object.defineProperty(counts, type, {
+        value: nextCount,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
+    } else {
+      counts[type] = nextCount
+    }
   }
   return counts
 }

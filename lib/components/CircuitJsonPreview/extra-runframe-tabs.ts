@@ -14,7 +14,10 @@ export interface ResolvedExtraRunFrameTab extends ExtraRunFrameTab {
 }
 
 const normalizeComponentPath = (path: string) =>
-  path.replaceAll("\\", "/").replace(/^(\.\/)+/, "")
+  path
+    .trim()
+    .replaceAll("\\", "/")
+    .replace(/^(\.\/|\/)+/, "")
 
 /** Filter before deduplicating so different circuits can each have a Sysconfig tab. */
 export function filterExtraRunFrameTabs(

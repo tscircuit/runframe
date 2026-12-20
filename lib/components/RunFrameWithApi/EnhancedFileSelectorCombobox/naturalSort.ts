@@ -1,15 +1,33 @@
+const splitFileExtension = (filePath: string) => {
+  const lastSlash = Math.max(
+    filePath.lastIndexOf("/"),
+    filePath.lastIndexOf("\\"),
+  )
+  const dotIndex = filePath.lastIndexOf(".")
+  if (dotIndex > lastSlash + 1) {
+    return {
+      base: filePath.substring(0, dotIndex),
+      ext: filePath.substring(dotIndex),
+    }
+  }
+  return { base: filePath, ext: "" }
+}
+
 export function naturalSort(a: string, b: string): number {
-  const extA = a.lastIndexOf(".")
-  const extB = b.lastIndexOf(".")
-  const baseA = extA > 0 ? a.substring(0, extA) : a
-  const baseB = extB > 0 ? b.substring(0, extB) : b
+  const partA = splitFileExtension(a)
+  const partB = splitFileExtension(b)
+  const lowerBaseA = partA.base.toLowerCase()
+  const lowerBaseB = partB.base.toLowerCase()
 
   // This ensures "Foo" comes before "Foo_bar" (both with same extension)
-  if (baseA !== baseB && a.substring(extA) === b.substring(extB)) {
-    if (baseA.startsWith(baseB)) {
+  if (
+    lowerBaseA !== lowerBaseB &&
+    partA.ext.toLowerCase() === partB.ext.toLowerCase()
+  ) {
+    if (lowerBaseA.startsWith(lowerBaseB)) {
       return 1
     }
-    if (baseB.startsWith(baseA)) {
+    if (lowerBaseB.startsWith(lowerBaseA)) {
       return -1
     }
   }

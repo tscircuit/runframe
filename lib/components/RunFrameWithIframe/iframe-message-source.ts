@@ -3,9 +3,11 @@ export function isRunFramePropsMessageFromParent(
   parent: Window,
 ) {
   return (
+    Boolean(parent) &&
     event.source === parent &&
     event.data !== null &&
     typeof event.data === "object" &&
+    !Array.isArray(event.data) &&
     event.data.runframe_props !== null &&
     typeof event.data.runframe_props === "object" &&
     !Array.isArray(event.data.runframe_props)
@@ -25,10 +27,14 @@ export function isRunFrameEventMessageFromChild({
     Boolean(child) &&
     event.source === child &&
     event.origin === origin &&
+    event.data !== null &&
+    typeof event.data === "object" &&
+    !Array.isArray(event.data) &&
     // Older deployments name the envelope in `type` alone.
-    (event.data?.runframe_type === "runframe_event" ||
-      event.data?.type === "runframe_event") &&
-    typeof event.data.runframe_event?.type === "string"
+    (event.data.runframe_type === "runframe_event" ||
+      event.data.type === "runframe_event") &&
+    typeof event.data.runframe_event?.type === "string" &&
+    event.data.runframe_event.type.trim().length > 0
   )
 }
 
@@ -45,6 +51,9 @@ export function isRunFrameReadyMessageFromChild({
     Boolean(child) &&
     event.source === child &&
     event.origin === origin &&
-    event.data?.runframe_type === "runframe_ready_to_receive"
+    event.data !== null &&
+    typeof event.data === "object" &&
+    !Array.isArray(event.data) &&
+    event.data.runframe_type === "runframe_ready_to_receive"
   )
 }

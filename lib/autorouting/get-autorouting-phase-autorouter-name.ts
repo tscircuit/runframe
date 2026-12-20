@@ -36,7 +36,7 @@ export function getAutoroutingPhaseAutorouterName(
   >,
 ): string {
   const autorouterName = phase.autorouterName?.trim()
-  const normalizedStrategy = autorouterName?.replace(/-/g, "_")
+  const normalizedStrategy = autorouterName?.toLowerCase().replace(/-/g, "_")
   const strategyLabel =
     normalizedStrategy && strategyLabels.get(normalizedStrategy)
   if (strategyLabel) return strategyLabel
@@ -51,9 +51,9 @@ export function getAutoroutingPhaseAutorouterName(
 
   const version = phase.autorouterVersion?.trim()
   if (version) {
-    const pipeline = version.match(/^beta[_-]pipeline(\d+)$/)
+    const pipeline = version.match(/^beta[_-]pipeline(\d+)$/i)
     if (pipeline) return `Pipeline${pipeline[1]}`
-    if (version === "latest") return "default"
+    if (version.toLowerCase() === "latest") return "default"
     return version
   }
   return autorouterName ? "default" : "Unknown"

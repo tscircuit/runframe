@@ -7,7 +7,7 @@ export const createDirectJlcpcbLookupResult = (
   if (!match) return null
 
   const lcscId = Number(match[1])
-  if (!Number.isSafeInteger(lcscId)) return null
+  if (!Number.isSafeInteger(lcscId) || lcscId <= 0) return null
 
   const partNumber = `C${match[1]}`
 
@@ -34,8 +34,9 @@ export const addDirectJlcpcbLookupResult = (
 
   const alreadyIncluded = results.some(
     (result) =>
+      result.component.lcscId === directResult.component.lcscId ||
       result.component.partNumber.toUpperCase() ===
-      directResult.component.partNumber,
+        directResult.component.partNumber,
   )
 
   return alreadyIncluded ? results : [directResult, ...results]

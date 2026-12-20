@@ -156,7 +156,7 @@ export function getAutoroutingPhaseHighlightGraphics(
   const lines: Line[] = []
   const circles: Circle[] = []
   const simpleRouteJson = phase.endSimpleRouteJson
-  if (!simpleRouteJson) return { lines, circles }
+  if (!simpleRouteJson) return { coordinateSystem: "cartesian", lines, circles }
   const changedTraceIds = new Set(getAutoroutingPhaseChangedTraceIds(phase))
   for (const trace of simpleRouteJson.traces ?? []) {
     if (!changedTraceIds.has(trace.pcb_trace_id)) continue
@@ -166,6 +166,22 @@ export function getAutoroutingPhaseHighlightGraphics(
         | undefined
       for (const point of segment) {
         if (point.route_type === "through_pad") {
+          if (
+            previousPoint &&
+            previousPoint.layer === point.start_layer &&
+            (previousPoint.x !== point.start.x ||
+              previousPoint.y !== point.start.y)
+          ) {
+            lines.push({
+              points: [
+                { x: previousPoint.x, y: previousPoint.y },
+                { x: point.start.x, y: point.start.y },
+              ],
+              strokeWidth: previousPoint.width,
+              strokeColor: AUTOROUTING_PHASE_HIGHLIGHT_COLOR,
+              layer: point.start_layer,
+            })
+          }
           // Do not paint pad interiors as routed copper.
           previousPoint = {
             ...point.end,

@@ -15,7 +15,8 @@ function parseFilesToTree(files: string[]): FileNode[] {
   nodeMap.set("", { name: "", path: "", type: "folder", children: root })
 
   for (const filePath of files) {
-    const parts = filePath.split("/")
+    const hasTrailingSlash = filePath.endsWith("/")
+    const parts = filePath.split("/").filter(Boolean)
     let currentPath = ""
 
     for (let i = 0; i < parts.length; i++) {
@@ -24,7 +25,7 @@ function parseFilesToTree(files: string[]): FileNode[] {
       currentPath = currentPath ? `${currentPath}/${part}` : part
 
       if (!nodeMap.has(currentPath)) {
-        const isFile = i === parts.length - 1
+        const isFile = !hasTrailingSlash && i === parts.length - 1
         const node: FileNode = {
           name: part,
           path: currentPath,

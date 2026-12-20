@@ -6,7 +6,7 @@
 
 export const isCircuitJsonFile = (filename: string) => {
   const normalizedFilename = filename.toLowerCase()
-  const basename = normalizedFilename.split("/").pop()
+  const basename = normalizedFilename.split(/[/\\]/).pop()
 
   return (
     normalizedFilename.endsWith(".circuit.json") || basename === "circuit.json"
@@ -14,10 +14,11 @@ export const isCircuitJsonFile = (filename: string) => {
 }
 
 export const getUiFileFilter = () => (filename: string) => {
+  const normalizedFilename = filename.toLowerCase()
   return (
-    filename.endsWith(".tsx") ||
+    normalizedFilename.endsWith(".tsx") ||
     isCircuitJsonFile(filename) ||
-    filename.endsWith(".jsx")
+    normalizedFilename.endsWith(".jsx")
   )
 }
 

@@ -23,19 +23,30 @@ export const getPhaseTimingsFromRenderEvents = (
 
   for (const event of renderEvents) {
     const [, , phase, eventType] = event.type.split(":")
+    if (!phase) continue
+    const key = `${phase}:${event.renderId}`
 
     // For start events, store them in the map keyed by phase+renderId
     if (eventType === "start") {
-      startEvents.set(`${phase}:${event.renderId}`, event)
+      startEvents.set(key, event)
       continue
     }
 
     // For end events, find matching start event and calculate duration
     if (eventType === "end") {
-      const startEvent = startEvents.get(`${phase}:${event.renderId}`)
+      const startEvent = startEvents.get(key)
       if (startEvent) {
+        startEvents.delete(key)
         const duration = event.createdAt - startEvent.createdAt
-        phaseTimings[phase] = (phaseTimings[phase] || 0) + duration
+        if (Number.isFinite(duration)) {
+          const current = Object.prototype.hasOwnProperty.call(
+            phaseTimings,
+            phase,
+          )
+            ? phaseTimings[phase]
+            : 0
+          phaseTimings[phase] = current + duration
+        }
       }
     }
   }

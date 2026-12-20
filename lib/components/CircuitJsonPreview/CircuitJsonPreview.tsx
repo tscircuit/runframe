@@ -196,6 +196,9 @@ export const CircuitJsonPreview = ({
     ) as any
   }, [circuitJson])
 
+  const errorCount = errorMessage ? 1 : (circuitJsonErrors?.length ?? 0)
+  const warningCount = circuitJsonWarnings?.length ?? 0
+
   const hasSchematicGroup = useMemo(() => {
     if (!circuitJson) return true
     return circuitJson.some((e) => e.type === "schematic_group")
@@ -537,10 +540,15 @@ export const CircuitJsonPreview = ({
                             className="rf-whitespace-nowrap rf-p-2 rf-mr-1 rf-cursor-pointer rf-relative"
                           >
                             <EllipsisIcon className="rf-w-4 rf-h-4" />
-                            {((circuitJsonErrors &&
-                              circuitJsonErrors.length > 0) ||
-                              errorMessage) && (
-                              <span className="rf-inline-flex rf-absolute rf-top-[6px] rf-right-[4px] rf-items-center rf-justify-center rf-w-1 rf-h-1 rf-ml-2 rf-text-[8px] rf-font-bold rf-text-white rf-bg-red-500 rf-rounded-full" />
+                            {(errorCount > 0 || warningCount > 0) && (
+                              <span
+                                className={cn(
+                                  "rf-inline-flex rf-absolute rf-top-[6px] rf-right-[4px] rf-items-center rf-justify-center rf-w-1 rf-h-1 rf-ml-2 rf-text-[8px] rf-font-bold rf-text-white rf-rounded-full",
+                                  errorCount > 0
+                                    ? "rf-bg-red-500"
+                                    : "rf-bg-amber-500",
+                                )}
+                              />
                             )}
                           </button>
                         </DropdownMenuTrigger>
@@ -578,16 +586,25 @@ export const CircuitJsonPreview = ({
                                 <div className="rf-pr-2">
                                   {capitalizeFirstLetters(item)}
                                 </div>
-                                {item === "errors" &&
-                                  ((circuitJsonErrors &&
-                                    circuitJsonErrors.length > 0) ||
-                                    errorMessage) && (
-                                    <span className="rf-inline-flex rf-items-center rf-justify-center rf-w-3 rf-h-3 rf-ml-2 rf-text-[8px] rf-font-bold rf-text-white rf-bg-red-500 rf-rounded-full">
-                                      {errorMessage
-                                        ? 1
-                                        : circuitJsonErrors?.length}
-                                    </span>
-                                  )}
+                                {item === "errors" && errorCount > 0 && (
+                                  <span
+                                    aria-label={`${errorCount} ${errorCount === 1 ? "error" : "errors"}`}
+                                    className="rf-inline-flex rf-items-center rf-justify-center rf-min-w-[12px] rf-h-3 rf-px-1 rf-ml-2 rf-text-[8px] rf-font-bold rf-text-white rf-bg-red-500 rf-rounded-full"
+                                  >
+                                    {errorCount}
+                                  </span>
+                                )}
+                                {item === "errors" && warningCount > 0 && (
+                                  <span
+                                    aria-label={`${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`}
+                                    className={cn(
+                                      "rf-inline-flex rf-items-center rf-justify-center rf-min-w-[12px] rf-h-3 rf-px-1 rf-text-[8px] rf-font-bold rf-text-white rf-bg-amber-500 rf-rounded-full",
+                                      errorCount > 0 ? "rf-ml-1" : "rf-ml-2",
+                                    )}
+                                  >
+                                    {warningCount}
+                                  </span>
+                                )}
                                 {item === "solvers" &&
                                   solverEvents &&
                                   solverEvents.length > 0 && (

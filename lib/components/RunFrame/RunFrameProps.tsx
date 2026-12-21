@@ -1,5 +1,8 @@
 import type { ManualEditEvent, PlatformConfig } from "@tscircuit/props"
-import type { TabId } from "lib/components/CircuitJsonPreview/PreviewContentProps"
+import type {
+  TabId,
+  PreviewContentProps,
+} from "lib/components/CircuitJsonPreview/PreviewContentProps"
 import type { RunCompletedPayload } from "./run-completion"
 import type { ExtraRunFrameTab } from "../CircuitJsonPreview/extra-runframe-tabs"
 import type { RunFrameController } from "./useRunFrameController"
@@ -110,6 +113,7 @@ export interface RunFrameProps {
    * Called when an edit event occurs
    */
   onEditEvent?: (editEvent: ManualEditEvent) => void
+  onApplyStartupBudget?: PreviewContentProps["onApplyStartupBudget"]
 
   /**
    * Any edit events that have occurred and should be applied

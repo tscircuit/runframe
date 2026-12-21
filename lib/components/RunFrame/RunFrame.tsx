@@ -783,6 +783,7 @@ export const RunFrame = (propsFromHost: RunFrameProps) => {
     >
       <CircuitJsonPreview
         platformConfig={props.platformConfig}
+        onApplyStartupBudget={props.onApplyStartupBudget}
         code={fsMap.get(props.entrypoint ?? props.mainComponentPath ?? "")}
         fsMap={fsMap}
         defaultActiveTab={props.defaultActiveTab ?? props.defaultTab}

@@ -109,6 +109,7 @@ test("drawing tab delegates to DrawingViewer and preserves navigation, reruns, a
     "HTMLInputElement",
     "Node",
     "Event",
+    "EventTarget",
     "CustomEvent",
     "NodeFilter",
     "MouseEvent",

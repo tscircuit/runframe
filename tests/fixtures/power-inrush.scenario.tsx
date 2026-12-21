@@ -1,0 +1,120 @@
+import { test, expect, mock } from "bun:test"
+import type { CircuitJson } from "circuit-json"
+import { JSDOM } from "jsdom"
+import { act } from "react"
+import { createRoot } from "react-dom/client"
+
+const hint = {
+  type: "source_power_inrush_hint",
+  message: "VMOTOR has 613.1 µF behind U11.",
+  paths: [
+    {
+      input_source_net_id: "in",
+      output_source_net_id: "out",
+      switch_source_component_id: "u",
+      setting_source_component_id: "r",
+      capacitor_source_component_ids: ["c"],
+      capacitance: 613.1e-6,
+    },
+  ],
+}
+const warning = {
+  ...hint,
+  type: "source_power_inrush_warning",
+  message: "The switch allows more than 3 A.",
+}
+
+test("preview, confirm, focus and dismiss", async () => {
+  const dom = new JSDOM('<div id="root"></div>', {
+    url: "https://example.test/",
+  })
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    FormData: dom.window.FormData,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  })
+  const json = [
+    {
+      type: "source_net",
+      name: "PD_LOAD",
+      source_net_id: "in",
+      member_source_group_ids: [],
+    },
+    {
+      type: "source_net",
+      name: "VMOTOR",
+      source_net_id: "out",
+      member_source_group_ids: [],
+    },
+    ...["U11", "R142", "C1"].map((name, i) => ({
+      type: "source_component",
+      source_component_id: ["u", "r", "c"][i],
+      name,
+    })),
+  ]
+  mock.module("@tscircuit/checks", () => ({
+    checkPowerInrush: (graph: typeof json) =>
+      "startup" in graph[0] ? [warning] : [hint],
+  }))
+  const { PowerInrushNotice } = await import(
+    "../../lib/components/CircuitJsonPreview/PowerInrushNotice"
+  )
+  const root = createRoot(document.getElementById("root")!)
+  const edited = mock(() => {})
+  const focused = mock(() => {})
+  const render = async (data: unknown[]) =>
+    act(async () =>
+      root.render(
+        <PowerInrushNotice
+          projectName="demo"
+          circuitJson={data as CircuitJson}
+          onApply={edited}
+          onFocus={focused}
+        />,
+      ),
+    )
+  const click = async (name: string) =>
+    act(async () => {
+      const button = [...document.querySelectorAll("button")].find(
+        (b) => b.textContent === name,
+      )
+      expect(button).toBeDefined()
+      button!.click()
+    })
+  await render(json)
+  expect(document.body.textContent).toContain("VMOTOR")
+  await click("View path")
+  await click("R142")
+  expect(focused).toHaveBeenCalledWith({ source_component_id: "r" })
+  await click("Set startup budget")
+  const voltage = document.querySelector<HTMLInputElement>(
+    'input[name="voltage"]',
+  )!
+  const current = document.querySelector<HTMLInputElement>(
+    'input[name="current"]',
+  )!
+  expect(voltage.value).toBe("")
+  expect(current.value).toBe("")
+  voltage.value = "9"
+  current.value = "3"
+  await click("Preview")
+  expect(document.body.textContent).toContain("more than 3 A")
+  expect(json[0]).not.toHaveProperty("startup")
+  expect(edited).not.toHaveBeenCalled()
+  await click("Apply to net")
+  expect(edited).toHaveBeenCalledWith(
+    expect.objectContaining({
+      sourceNetId: "in",
+      startup: expect.objectContaining({ voltage: 9, availableCurrent: 3 }),
+    }),
+  )
+  await click("Dismiss")
+  await render([...json, hint])
+  expect(document.body.textContent).toBe("")
+  await render([...json, warning])
+  expect(document.body.textContent).toContain("Inrush warning")
+  expect(document.body.textContent).not.toContain("Dismiss")
+  await act(async () => root.unmount())
+  dom.window.close()
+})

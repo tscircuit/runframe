@@ -104,6 +104,7 @@ test("Stackup integrates the actual viewer and follows preview navigation", asyn
     "HTMLInputElement",
     "Node",
     "Event",
+    "EventTarget",
     "CustomEvent",
     "NodeFilter",
     "MouseEvent",

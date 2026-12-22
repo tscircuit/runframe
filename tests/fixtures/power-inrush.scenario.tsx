@@ -112,19 +112,32 @@ test("preview, confirm, focus and dismiss", async () => {
   expect(json[0]).not.toHaveProperty("max_charging_current")
   expect(edited).not.toHaveBeenCalled()
   await click("Apply to net")
-  expect(edited).toHaveBeenCalledWith(
-    expect.objectContaining({
-      sourceNetId: "in",
-      nominalVoltage: 9,
-      maxChargingCurrent: 3,
-    }),
-  )
+  expect(edited).toHaveBeenCalledWith({
+    name: "PD_LOAD",
+    sourceNetId: "in",
+    nominalVoltage: 9,
+    maxChargingCurrent: 3,
+  })
   await click("Dismiss")
   await render([...json, hint])
   expect(document.body.textContent).toBe("")
   await render([...json, warning])
   expect(document.body.textContent).toContain("Inrush warning")
   expect(document.body.textContent).not.toContain("Dismiss")
+  const limits = { nominal_voltage: 9, max_charging_current: 3 }
+  await render([
+    ...json.map((e) => (e.name === "VMOTOR" ? { ...e, ...limits } : e)),
+    { ...hint, paths: [{ ...hint.paths[0], ...limits }] },
+  ])
+  await click("Edit charging limits")
+  expect([...document.querySelectorAll("input")].map((e) => e.name)).toEqual([
+    "nominalVoltage",
+    "maxChargingCurrent",
+  ])
+  await click("Preview")
+  expect(document.querySelector("code")?.textContent).toBe(
+    '<net name="VMOTOR" nominalVoltage="9V" maxChargingCurrent="3A" />',
+  )
   await act(async () => root.unmount())
   dom.window.close()
 })

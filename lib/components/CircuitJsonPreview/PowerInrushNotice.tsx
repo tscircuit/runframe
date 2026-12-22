@@ -102,12 +102,7 @@ function Notice({
   const path = finding.paths[0]
   const from = index.rail(path.input_source_net_id)
   const to = index.rail(path.output_source_net_id)
-  const needsModel =
-    !warning &&
-    path.max_charging_current !== undefined &&
-    path.nominal_voltage !== undefined
-  const target =
-    needsModel || to?.max_charging_current !== undefined ? to : (from ?? to)
+  const target = to?.max_charging_current !== undefined ? to : (from ?? to)
   const Icon = warning ? AlertTriangle : Info
   return (
     <section
@@ -133,11 +128,9 @@ function Notice({
             aria-expanded={view === "budget"}
             onClick={() => setView(view === "budget" ? undefined : "budget")}
           >
-            {needsModel
-              ? "Set ramp"
-              : path.max_charging_current !== undefined
-                ? "Edit charging limits"
-                : "Set charging limits"}
+            {path.max_charging_current !== undefined
+              ? "Edit charging limits"
+              : "Set charging limits"}
           </button>
         )}
         <button
@@ -205,12 +198,7 @@ function Notice({
           )
         })}
       {view === "budget" && target && (
-        <BudgetForm
-          {...props}
-          finding={finding}
-          target={target}
-          needsModel={needsModel}
-        />
+        <BudgetForm {...props} finding={finding} target={target} />
       )}
     </section>
   )
@@ -222,8 +210,7 @@ function BudgetForm({
   finding,
   circuitJson,
   onApply,
-  needsModel,
-}: Props & { target: Rail; finding: Finding; needsModel: boolean }) {
+}: Props & { target: Rail; finding: Finding }) {
   const path = finding.paths[0]
   const [edit, setEdit] = useState<ChargingLimitsEdit>()
   const [status, setStatus] = useState("")
@@ -232,8 +219,6 @@ function BudgetForm({
     [circuitJson, edit, finding],
   )
   const example = edit && netExample(edit)
-  const showRamp =
-    needsModel || target.source_net_id === path.output_source_net_id
   return (
     <div className="rf-mt-3 rf-space-y-2">
       <div>
@@ -253,29 +238,12 @@ function BudgetForm({
             ? Number(data.get("nominalVoltage"))
             : undefined
           const maxChargingCurrent = Number(data.get("maxChargingCurrent"))
-          const maxSlewRate = data.get("maxSlewRate")
-            ? Number(data.get("maxSlewRate"))
-            : showRamp
-              ? undefined
-              : target.max_slew_rate
-          const minPrechargeResistance = data.get("minPrechargeResistance")
-            ? Number(data.get("minPrechargeResistance"))
-            : showRamp
-              ? undefined
-              : target.min_precharge_resistance
           if (
-            (nominalVoltage !== undefined && nominalVoltage <= 0) ||
+            (nominalVoltage !== undefined &&
+              (!Number.isFinite(nominalVoltage) || nominalVoltage <= 0)) ||
             !data.get("maxChargingCurrent") ||
-            maxChargingCurrent < 0 ||
-            [
-              nominalVoltage,
-              maxChargingCurrent,
-              maxSlewRate,
-              minPrechargeResistance,
-            ].some((v) => v !== undefined && !Number.isFinite(v)) ||
-            (maxSlewRate !== undefined && maxSlewRate <= 0) ||
-            (minPrechargeResistance !== undefined &&
-              minPrechargeResistance <= 0)
+            !Number.isFinite(maxChargingCurrent) ||
+            maxChargingCurrent < 0
           ) {
             setStatus(
               "Use positive values. Maximum charging current may be zero.",
@@ -288,8 +256,6 @@ function BudgetForm({
             sourceNetId: target.source_net_id,
             nominalVoltage,
             maxChargingCurrent,
-            maxSlewRate,
-            minPrechargeResistance,
           })
         }}
       >
@@ -316,42 +282,10 @@ function BudgetForm({
             className={field}
           />
         </label>
-        {showRamp && (
-          <>
-            <label>
-              Max slew (V/s)
-              <input
-                type="number"
-                name="maxSlewRate"
-                min="0"
-                step="any"
-                defaultValue={target.max_slew_rate}
-                className={field}
-              />
-            </label>
-            <label>
-              Min series R (Ω)
-              <input
-                type="number"
-                name="minPrechargeResistance"
-                min="0"
-                step="any"
-                defaultValue={target.min_precharge_resistance}
-                className={field}
-              />
-            </label>
-          </>
-        )}
         <button type="submit" className={primary}>
           Preview
         </button>
       </form>
-      {showRamp && (
-        <p>
-          Use verified bounds only. A precharge resistor must have no bypass
-          during charging.
-        </p>
-      )}
       {edit && example && (
         <>
           <div aria-live="polite" className="rf-font-medium">

@@ -63,12 +63,8 @@ test("flat net examples use units and preserve zero charging current", () => {
       sourceNetId: "in",
       nominalVoltage: 9,
       maxChargingCurrent: 0,
-      maxSlewRate: 500,
-      minPrechargeResistance: 15,
     }),
-  ).toBe(
-    '<net name="PD_LOAD" nominalVoltage="9V" maxChargingCurrent="0A" maxSlewRate="500V/s" minPrechargeResistance="15ohm" />',
-  )
+  ).toBe('<net name="PD_LOAD" nominalVoltage="9V" maxChargingCurrent="0A" />')
 })
 
 test("current-only JSX does not invent a nominal voltage", () => {

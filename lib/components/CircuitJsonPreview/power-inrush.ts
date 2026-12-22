@@ -1,24 +1,20 @@
 import type { CircuitJson, SourceNet, SourceComponentBase } from "circuit-json"
 import * as checks from "@tscircuit/checks"
 
-export interface StartupBudgetEdit {
+export interface ChargingLimitsEdit {
   sourceNetId: string
   name: string
-  startup: {
-    voltage: number
-    availableCurrent: number
-    maxSlewRate?: number
-    minPrechargeResistance?: number
-  }
+  nominalVoltage?: number
+  maxChargingCurrent: number
+  maxSlewRate?: number
+  minPrechargeResistance?: number
 }
 
 type Rail = SourceNet & {
-  startup?: {
-    voltage: number
-    available_current: number
-    max_slew_rate?: number
-    min_precharge_resistance?: number
-  }
+  nominal_voltage?: number
+  max_charging_current?: number
+  max_slew_rate?: number
+  min_precharge_resistance?: number
 }
 type ChargingPath = {
   input_source_net_id?: string
@@ -27,8 +23,8 @@ type ChargingPath = {
   setting_source_component_id?: string
   capacitor_source_component_ids: string[]
   capacitance: number
-  voltage?: number
-  available_current?: number
+  nominal_voltage?: number
+  max_charging_current?: number
   nominal_current_limit?: number
   estimated_charging_current?: number
 }
@@ -136,12 +132,13 @@ export function dismissalKey(
       index.part(p.switch_source_component_id)?.manufacturer_part_number,
       p.setting_source_component_id,
       p.nominal_current_limit,
-      p.voltage,
-      p.available_current,
+      p.nominal_voltage,
+      p.max_charging_current,
       p.estimated_charging_current === undefined
         ? null
         : (p.estimated_charging_current / p.capacitance).toPrecision(8),
-      index.rail(p.output_source_net_id)?.startup,
+      index.rail(p.output_source_net_id)?.max_slew_rate,
+      index.rail(p.output_source_net_id)?.min_precharge_resistance,
     ]),
   ])
 }
@@ -159,21 +156,17 @@ export function shouldShow(finding: Finding, baseline?: number[]) {
 
 export function previewBudget(
   json: CircuitJson,
-  edit: StartupBudgetEdit,
+  edit: ChargingLimitsEdit,
   finding: Finding,
 ) {
-  const { voltage, availableCurrent, maxSlewRate, minPrechargeResistance } =
-    edit.startup
   const updated = json.map((e) =>
     e.type === "source_net" && e.source_net_id === edit.sourceNetId
       ? {
           ...e,
-          startup: {
-            voltage,
-            available_current: availableCurrent,
-            max_slew_rate: maxSlewRate,
-            min_precharge_resistance: minPrechargeResistance,
-          },
+          nominal_voltage: edit.nominalVoltage,
+          max_charging_current: edit.maxChargingCurrent,
+          max_slew_rate: edit.maxSlewRate,
+          min_precharge_resistance: edit.minPrechargeResistance,
         }
       : e,
   )
@@ -188,12 +181,19 @@ export function previewBudget(
   )
 }
 
-export function netExample({ name, startup }: StartupBudgetEdit) {
-  const attrs = Object.entries(startup)
-    .filter(([, value]) => value !== undefined)
-    .map(([key, value]) => key + ": " + value)
-  const nameProp = /^[a-zA-Z0-9_+-]+$/.test(name)
-    ? JSON.stringify(name)
-    : "{" + JSON.stringify(name) + "}"
-  return "<net name=" + nameProp + " startup={{ " + attrs.join(", ") + " }} />"
+export function netExample(edit: ChargingLimitsEdit) {
+  const name = /^[a-zA-Z0-9_+-]+$/.test(edit.name)
+    ? JSON.stringify(edit.name)
+    : "{" + JSON.stringify(edit.name) + "}"
+  const attributes = ["name=" + name]
+  if (edit.nominalVoltage !== undefined)
+    attributes.push('nominalVoltage="' + edit.nominalVoltage + 'V"')
+  attributes.push('maxChargingCurrent="' + edit.maxChargingCurrent + 'A"')
+  if (edit.maxSlewRate !== undefined)
+    attributes.push('maxSlewRate="' + edit.maxSlewRate + 'V/s"')
+  if (edit.minPrechargeResistance !== undefined)
+    attributes.push(
+      'minPrechargeResistance="' + edit.minPrechargeResistance + 'ohm"',
+    )
+  return "<net " + attributes.join(" ") + " />"
 }

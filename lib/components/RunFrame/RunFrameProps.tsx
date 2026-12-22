@@ -113,7 +113,7 @@ export interface RunFrameProps {
    * Called when an edit event occurs
    */
   onEditEvent?: (editEvent: ManualEditEvent) => void
-  onApplyStartupBudget?: PreviewContentProps["onApplyStartupBudget"]
+  onApplyChargingLimits?: PreviewContentProps["onApplyChargingLimits"]
 
   /**
    * Any edit events that have occurred and should be applied

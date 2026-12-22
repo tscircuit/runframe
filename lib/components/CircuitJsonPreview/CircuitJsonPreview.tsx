@@ -144,7 +144,7 @@ export const CircuitJsonPreview = ({
   isRunningCode,
   hasCodeChangedSinceLastRun,
   onEditEvent,
-  onApplyStartupBudget,
+  onApplyChargingLimits,
   editEvents,
   defaultActiveTab,
   defaultTab,
@@ -705,7 +705,7 @@ export const CircuitJsonPreview = ({
               <PowerInrushNotice
                 circuitJson={circuitJson}
                 projectName={projectName}
-                onApply={readOnly ? undefined : onApplyStartupBudget}
+                onApply={readOnly ? undefined : onApplyChargingLimits}
                 onFocus={
                   activeTab === "schematic"
                     ? (handleViewSchematicComponent ?? handleViewPcbComponent)

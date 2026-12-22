@@ -10,14 +10,14 @@ import {
   previewBudget,
   shouldShow,
   type Finding,
-  type StartupBudgetEdit,
+  type ChargingLimitsEdit,
 } from "./power-inrush"
 
 type Props = {
   circuitJson: CircuitJson
   projectName?: string
   onFocus?: (ref: { source_component_id: string }) => void
-  onApply?: (edit: StartupBudgetEdit) => void | Promise<void>
+  onApply?: (edit: ChargingLimitsEdit) => void | Promise<void>
 }
 type PathIndex = ReturnType<typeof indexPowerPath>
 const action =
@@ -102,12 +102,16 @@ function Notice({
   const path = finding.paths[0]
   const from = index.rail(path.input_source_net_id)
   const to = index.rail(path.output_source_net_id)
-  const needsModel = !warning && path.available_current !== undefined
-  const target = needsModel || to?.startup ? to : (from ?? to)
+  const needsModel =
+    !warning &&
+    path.max_charging_current !== undefined &&
+    path.nominal_voltage !== undefined
+  const target =
+    needsModel || to?.max_charging_current !== undefined ? to : (from ?? to)
   const Icon = warning ? AlertTriangle : Info
   return (
     <section
-      aria-label="Startup inrush"
+      aria-label="Power inrush"
       className={
         warning
           ? "rf-rounded-md rf-border rf-border-amber-300 rf-bg-amber-50 rf-text-amber-950 rf-px-3 rf-py-2"
@@ -131,9 +135,9 @@ function Notice({
           >
             {needsModel
               ? "Set ramp"
-              : path.available_current !== undefined
-                ? "Edit budget"
-                : "Set startup budget"}
+              : path.max_charging_current !== undefined
+                ? "Edit charging limits"
+                : "Set charging limits"}
           </button>
         )}
         <button
@@ -221,7 +225,7 @@ function BudgetForm({
   needsModel,
 }: Props & { target: Rail; finding: Finding; needsModel: boolean }) {
   const path = finding.paths[0]
-  const [edit, setEdit] = useState<StartupBudgetEdit>()
+  const [edit, setEdit] = useState<ChargingLimitsEdit>()
   const [status, setStatus] = useState("")
   const results = useMemo(
     () => (edit ? previewBudget(circuitJson, edit, finding) : undefined),
@@ -233,11 +237,8 @@ function BudgetForm({
   return (
     <div className="rf-mt-3 rf-space-y-2">
       <div>
-        <strong>{target.name}</strong> ·{" "}
-        {path.voltage === undefined
-          ? "No startup budget declared."
-          : "Prefilled from the declared net budget."}{" "}
-        Enter current left after other startup loads.
+        <strong>{target.name}</strong> · Assume charging from 0 V. Enter the
+        current available after other loads.
       </div>
       <form
         className="rf-flex rf-flex-wrap rf-gap-3 rf-items-end"
@@ -248,20 +249,27 @@ function BudgetForm({
         onSubmit={(event) => {
           event.preventDefault()
           const data = new FormData(event.currentTarget)
-          const voltage = Number(data.get("voltage"))
-          const availableCurrent = Number(data.get("current"))
-          const maxSlewRate = data.get("slew")
-            ? Number(data.get("slew"))
+          const nominalVoltage = data.get("nominalVoltage")
+            ? Number(data.get("nominalVoltage"))
             : undefined
-          const minPrechargeResistance = data.get("precharge")
-            ? Number(data.get("precharge"))
-            : undefined
+          const maxChargingCurrent = Number(data.get("maxChargingCurrent"))
+          const maxSlewRate = data.get("maxSlewRate")
+            ? Number(data.get("maxSlewRate"))
+            : showRamp
+              ? undefined
+              : target.max_slew_rate
+          const minPrechargeResistance = data.get("minPrechargeResistance")
+            ? Number(data.get("minPrechargeResistance"))
+            : showRamp
+              ? undefined
+              : target.min_precharge_resistance
           if (
-            !(voltage > 0) ||
-            availableCurrent < 0 ||
+            (nominalVoltage !== undefined && nominalVoltage <= 0) ||
+            !data.get("maxChargingCurrent") ||
+            maxChargingCurrent < 0 ||
             [
-              voltage,
-              availableCurrent,
+              nominalVoltage,
+              maxChargingCurrent,
               maxSlewRate,
               minPrechargeResistance,
             ].some((v) => v !== undefined && !Number.isFinite(v)) ||
@@ -269,43 +277,42 @@ function BudgetForm({
             (minPrechargeResistance !== undefined &&
               minPrechargeResistance <= 0)
           ) {
-            setStatus("Use positive values. Available current may be zero.")
+            setStatus(
+              "Use positive values. Maximum charging current may be zero.",
+            )
             return
           }
           setStatus("")
           setEdit({
             name: target.name,
             sourceNetId: target.source_net_id,
-            startup: {
-              voltage,
-              availableCurrent,
-              maxSlewRate,
-              minPrechargeResistance,
-            },
+            nominalVoltage,
+            maxChargingCurrent,
+            maxSlewRate,
+            minPrechargeResistance,
           })
         }}
       >
         <label>
-          Voltage step (V)
+          Nominal voltage (V)
           <input
-            required
             type="number"
-            name="voltage"
+            name="nominalVoltage"
             min="0"
             step="any"
-            defaultValue={path.voltage}
+            defaultValue={path.nominal_voltage}
             className={field}
           />
         </label>
         <label>
-          Available current (A)
+          Max charging current (A)
           <input
             required
             type="number"
-            name="current"
+            name="maxChargingCurrent"
             min="0"
             step="any"
-            defaultValue={path.available_current}
+            defaultValue={path.max_charging_current}
             className={field}
           />
         </label>
@@ -315,10 +322,10 @@ function BudgetForm({
               Max slew (V/s)
               <input
                 type="number"
-                name="slew"
+                name="maxSlewRate"
                 min="0"
                 step="any"
-                defaultValue={target.startup?.max_slew_rate}
+                defaultValue={target.max_slew_rate}
                 className={field}
               />
             </label>
@@ -326,10 +333,10 @@ function BudgetForm({
               Min series R (Ω)
               <input
                 type="number"
-                name="precharge"
+                name="minPrechargeResistance"
                 min="0"
                 step="any"
-                defaultValue={target.startup?.min_precharge_resistance}
+                defaultValue={target.min_precharge_resistance}
                 className={field}
               />
             </label>
@@ -390,10 +397,10 @@ function BudgetForm({
                   setStatus("Applying…")
                   try {
                     await onApply(edit)
-                    setStatus("Budget submitted")
+                    setStatus("Charging limits submitted")
                   } catch {
                     setStatus(
-                      "Could not apply the budget. Copy the JSX to save it manually.",
+                      "Could not apply charging limits. Copy the JSX to save it manually.",
                     )
                   }
                 }}

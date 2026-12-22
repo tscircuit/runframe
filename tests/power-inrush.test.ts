@@ -56,16 +56,25 @@ test("dismissals follow electrical settings across reference changes", () => {
   expect(key("U11", "variant1", 2)).not.toBe(key("U11", "variant1", 3.6))
 })
 
-test("net examples use numeric SI values and preserve zero headroom", () => {
+test("flat net examples use units and preserve zero charging current", () => {
   expect(
     netExample({
       name: "PD_LOAD",
       sourceNetId: "in",
-      startup: { voltage: 9, availableCurrent: 0, maxSlewRate: 500 },
+      nominalVoltage: 9,
+      maxChargingCurrent: 0,
+      maxSlewRate: 500,
+      minPrechargeResistance: 15,
     }),
   ).toBe(
-    '<net name="PD_LOAD" startup={{ voltage: 9, availableCurrent: 0, maxSlewRate: 500 }} />',
+    '<net name="PD_LOAD" nominalVoltage="9V" maxChargingCurrent="0A" maxSlewRate="500V/s" minPrechargeResistance="15ohm" />',
   )
+})
+
+test("current-only JSX does not invent a nominal voltage", () => {
+  expect(
+    netExample({ name: "VMOTOR", sourceNetId: "out", maxChargingCurrent: 0.8 }),
+  ).toBe('<net name="VMOTOR" maxChargingCurrent="0.8A" />')
 })
 
 test(

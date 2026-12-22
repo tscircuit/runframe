@@ -55,7 +55,12 @@ test("preview, confirm, focus and dismiss", async () => {
   ]
   mock.module("@tscircuit/checks", () => ({
     checkPowerInrush: (graph: typeof json) =>
-      "startup" in graph[0] ? [warning] : [hint],
+      "nominal_voltage" in graph[0] &&
+      graph[0].nominal_voltage === 9 &&
+      "max_charging_current" in graph[0] &&
+      graph[0].max_charging_current === 3
+        ? [warning]
+        : [hint],
   }))
   const { PowerInrushNotice } = await import(
     "../../lib/components/CircuitJsonPreview/PowerInrushNotice"
@@ -87,12 +92,12 @@ test("preview, confirm, focus and dismiss", async () => {
   await click("View path")
   await click("R142")
   expect(focused).toHaveBeenCalledWith({ source_component_id: "r" })
-  await click("Set startup budget")
+  await click("Set charging limits")
   const voltage = document.querySelector<HTMLInputElement>(
-    'input[name="voltage"]',
+    'input[name="nominalVoltage"]',
   )!
   const current = document.querySelector<HTMLInputElement>(
-    'input[name="current"]',
+    'input[name="maxChargingCurrent"]',
   )!
   expect(voltage.value).toBe("")
   expect(current.value).toBe("")
@@ -100,13 +105,18 @@ test("preview, confirm, focus and dismiss", async () => {
   current.value = "3"
   await click("Preview")
   expect(document.body.textContent).toContain("more than 3 A")
-  expect(json[0]).not.toHaveProperty("startup")
+  expect(document.body.textContent).toContain(
+    'nominalVoltage="9V" maxChargingCurrent="3A"',
+  )
+  expect(json[0]).not.toHaveProperty("nominal_voltage")
+  expect(json[0]).not.toHaveProperty("max_charging_current")
   expect(edited).not.toHaveBeenCalled()
   await click("Apply to net")
   expect(edited).toHaveBeenCalledWith(
     expect.objectContaining({
       sourceNetId: "in",
-      startup: expect.objectContaining({ voltage: 9, availableCurrent: 3 }),
+      nominalVoltage: 9,
+      maxChargingCurrent: 3,
     }),
   )
   await click("Dismiss")

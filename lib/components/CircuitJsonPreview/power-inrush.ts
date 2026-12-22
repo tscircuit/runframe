@@ -25,7 +25,7 @@ type ChargingPath = {
   estimated_charging_current?: number
 }
 export type Finding = {
-  type: "source_power_inrush_hint" | "source_power_inrush_warning"
+  type: "source_power_inrush_warning"
   message: string
   paths: ChargingPath[]
 }
@@ -46,8 +46,7 @@ function runCheck(json: CircuitJson) {
 export function getFindings(json: CircuitJson) {
   const saved = (json as Array<{ type: string }>).filter(
     (e): e is Finding =>
-      (e.type === "source_power_inrush_hint" ||
-        e.type === "source_power_inrush_warning") &&
+      e.type === "source_power_inrush_warning" &&
       "paths" in e &&
       Array.isArray(e.paths) &&
       e.paths.length > 0 &&
@@ -82,70 +81,6 @@ export function indexPowerPath(json: CircuitJson) {
     return e.name
   }
   return { rail, part, name }
-}
-type PathIndex = ReturnType<typeof indexPowerPath>
-
-// Track each independent branch against its dismissed baseline. Neither
-// reference names nor PCB coordinates are electrical changes.
-export function dismissalKey(
-  finding: Finding,
-  index: PathIndex,
-  json: CircuitJson,
-) {
-  const switchIds = new Set(
-    finding.paths.map((p) => p.switch_source_component_id).filter(Boolean),
-  )
-  const ports = new Set(
-    json.flatMap((e) =>
-      e.type === "source_port" &&
-      e.source_component_id &&
-      switchIds.has(e.source_component_id)
-        ? [e.source_port_id]
-        : [],
-    ),
-  )
-  const wiring = json
-    .flatMap((e) =>
-      e.type === "source_trace" &&
-      e.connected_source_port_ids?.some((p) => ports.has(p))
-        ? [
-            [
-              ...e.connected_source_port_ids,
-              ...(e.connected_source_net_ids ?? []),
-            ]
-              .sort()
-              .join(","),
-          ]
-        : [],
-    )
-    .sort()
-  return JSON.stringify([
-    wiring,
-    finding.paths.map((p) => [
-      p.input_source_net_id,
-      p.output_source_net_id,
-      p.switch_source_component_id,
-      index.part(p.switch_source_component_id)?.manufacturer_part_number,
-      p.setting_source_component_id,
-      p.nominal_current_limit,
-      p.nominal_voltage,
-      p.max_charging_current,
-      p.estimated_charging_current === undefined
-        ? null
-        : (p.estimated_charging_current / p.capacitance).toPrecision(8),
-    ]),
-  ])
-}
-
-export function shouldShow(finding: Finding, baseline?: number[]) {
-  return (
-    finding.type === "source_power_inrush_warning" ||
-    !baseline ||
-    finding.paths.some(
-      (p, i) =>
-        !baseline[i] || p.capacitance >= baseline[i] * 1.25 * (1 - 1e-12),
-    )
-  )
 }
 
 export function previewBudget(

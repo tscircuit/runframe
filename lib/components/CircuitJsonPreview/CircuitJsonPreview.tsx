@@ -703,8 +703,8 @@ export const CircuitJsonPreview = ({
             !platformConfig?.drcChecksDisabled &&
             !platformConfig?.netlistDrcChecksDisabled && (
               <PowerInrushNotice
+                key={projectName}
                 circuitJson={circuitJson}
-                projectName={projectName}
                 onApply={readOnly ? undefined : onApplyChargingLimits}
                 onFocus={
                   activeTab === "schematic"

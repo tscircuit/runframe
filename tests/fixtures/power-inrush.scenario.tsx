@@ -4,9 +4,11 @@ import { JSDOM } from "jsdom"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 
-const hint = {
-  type: "source_power_inrush_hint",
-  message: "VMOTOR has 613.1 µF behind U11.",
+const possible = {
+  type: "source_power_inrush_warning",
+  warning_type: "source_power_inrush_warning",
+  message:
+    "VMOTOR has 613.1 µF behind U11. High inrush current may occur at switch-on.",
   paths: [
     {
       input_source_net_id: "in",
@@ -18,13 +20,12 @@ const hint = {
     },
   ],
 }
-const warning = {
-  ...hint,
-  type: "source_power_inrush_warning",
+const overBudget = {
+  ...possible,
   message: "The switch allows more than 3 A.",
 }
 
-test("preview, confirm, focus and dismiss", async () => {
+test("show a warning before any edits, preview the budget and focus the path", async () => {
   const dom = new JSDOM('<div id="root"></div>', {
     url: "https://example.test/",
   })
@@ -59,8 +60,8 @@ test("preview, confirm, focus and dismiss", async () => {
       graph[0].nominal_voltage === 9 &&
       "max_charging_current" in graph[0] &&
       graph[0].max_charging_current === 3
-        ? [warning]
-        : [hint],
+        ? [overBudget]
+        : [possible],
   }))
   const { PowerInrushNotice } = await import(
     "../../lib/components/CircuitJsonPreview/PowerInrushNotice"
@@ -72,7 +73,6 @@ test("preview, confirm, focus and dismiss", async () => {
     act(async () =>
       root.render(
         <PowerInrushNotice
-          projectName="demo"
           circuitJson={data as CircuitJson}
           onApply={edited}
           onFocus={focused}
@@ -88,7 +88,9 @@ test("preview, confirm, focus and dismiss", async () => {
       button!.click()
     })
   await render(json)
-  expect(document.body.textContent).toContain("VMOTOR")
+  expect(document.body.textContent).toContain("Inrush warning")
+  expect(document.body.textContent).toContain(possible.message)
+  expect(document.body.textContent).not.toContain("Dismiss")
   await click("View path")
   await click("R142")
   expect(focused).toHaveBeenCalledWith({ source_component_id: "r" })
@@ -104,7 +106,9 @@ test("preview, confirm, focus and dismiss", async () => {
   voltage.value = "9"
   current.value = "3"
   await click("Preview")
-  expect(document.body.textContent).toContain("more than 3 A")
+  expect(document.body.textContent).toContain(
+    "Warning · The switch allows more than 3 A.",
+  )
   expect(document.body.textContent).toContain(
     'nominalVoltage="9V" maxChargingCurrent="3A"',
   )
@@ -118,16 +122,15 @@ test("preview, confirm, focus and dismiss", async () => {
     nominalVoltage: 9,
     maxChargingCurrent: 3,
   })
-  await click("Dismiss")
-  await render([...json, hint])
-  expect(document.body.textContent).toBe("")
-  await render([...json, warning])
+  await render([...json, possible])
+  expect(document.querySelectorAll('[aria-label="Power inrush"]')).toHaveLength(
+    1,
+  )
   expect(document.body.textContent).toContain("Inrush warning")
-  expect(document.body.textContent).not.toContain("Dismiss")
   const limits = { nominal_voltage: 9, max_charging_current: 3 }
   await render([
     ...json.map((e) => (e.name === "VMOTOR" ? { ...e, ...limits } : e)),
-    { ...hint, paths: [{ ...hint.paths[0], ...limits }] },
+    { ...overBudget, paths: [{ ...overBudget.paths[0], ...limits }] },
   ])
   await click("Edit charging limits")
   expect([...document.querySelectorAll("input")].map((e) => e.name)).toEqual([

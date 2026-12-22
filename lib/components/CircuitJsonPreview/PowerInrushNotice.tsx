@@ -1,21 +1,17 @@
 import { useMemo, useState } from "react"
 import type { CircuitJson } from "circuit-json"
-import { AlertTriangle, Info } from "lucide-react"
-import { useLocalStorageState } from "../../hooks/use-local-storage-state"
+import { AlertTriangle } from "lucide-react"
 import {
-  dismissalKey,
   getFindings,
   indexPowerPath,
   netExample,
   previewBudget,
-  shouldShow,
   type Finding,
   type ChargingLimitsEdit,
 } from "./power-inrush"
 
 type Props = {
   circuitJson: CircuitJson
-  projectName?: string
   onFocus?: (ref: { source_component_id: string }) => void
   onApply?: (edit: ChargingLimitsEdit) => void | Promise<void>
 }
@@ -33,57 +29,19 @@ export function PowerInrushNotice(props: Props) {
     () => getFindings(props.circuitJson),
     [props.circuitJson],
   )
-  if (!findings.length) return null
-  const scope = props.projectName || globalThis.location?.pathname || "preview"
-  return <NoticeList key={scope} {...props} scope={scope} findings={findings} />
-}
-
-function NoticeList({
-  scope,
-  findings,
-  ...props
-}: Props & { scope: string; findings: Finding[] }) {
-  const [dismissed, setDismissed] = useLocalStorageState<
-    Record<string, number[]>
-  >("rf:inrush:" + scope, {})
   const index = useMemo(
-    () => indexPowerPath(props.circuitJson),
-    [props.circuitJson],
+    () => (findings.length ? indexPowerPath(props.circuitJson) : undefined),
+    [findings, props.circuitJson],
   )
-  const entries = useMemo(
-    () =>
-      findings.map((f) => ({
-        finding: f,
-        key: dismissalKey(f, index, props.circuitJson),
-      })),
-    [findings, index, props.circuitJson],
-  )
-  const visible = entries
-    .filter(({ key, finding }) => shouldShow(finding, dismissed[key]))
-    .sort(
-      (a, b) =>
-        Number(b.finding.type.endsWith("warning")) -
-        Number(a.finding.type.endsWith("warning")),
-    )
-  if (!visible.length) return null
+  if (!index) return null
   return (
     <div className="rf-mx-2 rf-mt-2 rf-max-h-[45%] rf-shrink-0 rf-overflow-y-auto rf-space-y-1 rf-text-xs">
-      {visible.map(({ key, finding }) => (
+      {findings.map((finding) => (
         <Notice
-          key={
-            key +
-            finding.type +
-            finding.paths.map((p) => p.capacitance).join(",")
-          }
+          key={JSON.stringify(finding.paths)}
           {...props}
           finding={finding}
           index={index}
-          dismiss={() =>
-            setDismissed((prev) => ({
-              ...prev,
-              [key]: finding.paths.map((p) => p.capacitance),
-            }))
-          }
         />
       ))}
     </div>
@@ -93,30 +51,23 @@ function NoticeList({
 function Notice({
   finding,
   index,
-  dismiss,
   onFocus,
   ...props
-}: Props & { finding: Finding; index: PathIndex; dismiss: () => void }) {
+}: Props & { finding: Finding; index: PathIndex }) {
   const [view, setView] = useState<"path" | "budget">()
-  const warning = finding.type === "source_power_inrush_warning"
   const path = finding.paths[0]
   const from = index.rail(path.input_source_net_id)
   const to = index.rail(path.output_source_net_id)
   const target = to?.max_charging_current !== undefined ? to : (from ?? to)
-  const Icon = warning ? AlertTriangle : Info
   return (
     <section
       aria-label="Power inrush"
-      className={
-        warning
-          ? "rf-rounded-md rf-border rf-border-amber-300 rf-bg-amber-50 rf-text-amber-950 rf-px-3 rf-py-2"
-          : "rf-rounded-md rf-border rf-border-blue-200 rf-bg-blue-50 rf-text-blue-950 rf-px-3 rf-py-2"
-      }
+      className="rf-rounded-md rf-border rf-border-amber-300 rf-bg-amber-50 rf-text-amber-950 rf-px-3 rf-py-2"
     >
       <div className="rf-flex rf-items-center rf-flex-wrap rf-gap-x-3 rf-gap-y-1">
         <span className="rf-inline-flex rf-items-center rf-gap-1 rf-font-semibold">
-          <Icon size={14} />
-          {warning ? "Inrush warning" : "Inrush hint"}
+          <AlertTriangle size={14} />
+          Inrush warning
         </span>
         <span className="rf-flex-1 rf-min-w-[12rem] rf-leading-5">
           {finding.message}
@@ -141,15 +92,6 @@ function Notice({
         >
           View path
         </button>
-        {!warning && (
-          <button
-            type="button"
-            className="rf-opacity-80 hover:rf-underline"
-            onClick={dismiss}
-          >
-            Dismiss
-          </button>
-        )}
       </div>
       {view === "path" &&
         finding.paths.map((p) => {
@@ -292,12 +234,9 @@ function BudgetForm({
             {!results
               ? "Preview requires an updated checks package."
               : results.length === 0
-                ? "No inrush diagnostic for this path at these settings."
+                ? "No inrush warning for this path at these settings."
                 : results.map((r) => (
-                    <p key={r.message}>
-                      {r.type.endsWith("warning") ? "Warning" : "Hint"} ·{" "}
-                      {r.message}
-                    </p>
+                    <p key={JSON.stringify(r.paths)}>Warning · {r.message}</p>
                   ))}
           </div>
           <p>

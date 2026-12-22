@@ -36,6 +36,7 @@ test("System dropdown renders resolved geometry, switches pages, zooms and recov
     "HTMLElement",
     "HTMLInputElement",
     "Node",
+    "EventTarget",
     "Event",
     "CustomEvent",
     "NodeFilter",

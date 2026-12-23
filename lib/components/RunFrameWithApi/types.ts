@@ -12,6 +12,13 @@ export interface File {
   text_content: FileContent
 }
 
+export interface FileCreatedEvent {
+  event_id: string
+  event_type: "FILE_CREATED"
+  file_path: FilePath
+  created_at: string
+}
+
 export interface FileUpdatedEvent {
   event_id: string
   event_type: "FILE_UPDATED"
@@ -97,6 +104,7 @@ export interface RunCompletedEvent {
 }
 
 export type RunFrameEvent =
+  | FileCreatedEvent
   | FileUpdatedEvent
   | InitialFilesUploadedEvent
   | FileDeletedEvent

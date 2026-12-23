@@ -10,6 +10,7 @@ import { getWindowVar } from "lib/utils/get-registry-ky"
 import { hasSimulationAnalysisResult } from "lib/utils/has-simulation-analysis-result"
 import { resolveExtraRunFrameTabs } from "./extra-runframe-tabs"
 import { CadTabContent } from "./CadTabContent"
+import { PowerInrushNotice } from "./PowerInrushNotice"
 import { ExtraIframeTabContent } from "./ExtraIframeTabContent"
 import { usePcbViewerController } from "@tscircuit/pcb-viewer"
 import {
@@ -143,6 +144,7 @@ export const CircuitJsonPreview = ({
   isRunningCode,
   hasCodeChangedSinceLastRun,
   onEditEvent,
+  onApplyChargingLimits,
   editEvents,
   defaultActiveTab,
   defaultTab,
@@ -692,6 +694,25 @@ export const CircuitJsonPreview = ({
               </div>
             </div>
           )}
+          {showHeader &&
+            circuitJson &&
+            !isStreaming &&
+            !isRunningCode &&
+            !hasCodeChangedSinceLastRun &&
+            !errorMessage &&
+            !platformConfig?.drcChecksDisabled &&
+            !platformConfig?.netlistDrcChecksDisabled && (
+              <PowerInrushNotice
+                key={projectName}
+                circuitJson={circuitJson}
+                onApply={readOnly ? undefined : onApplyChargingLimits}
+                onFocus={
+                  activeTab === "schematic"
+                    ? (handleViewSchematicComponent ?? handleViewPcbComponent)
+                    : (handleViewPcbComponent ?? handleViewSchematicComponent)
+                }
+              />
+            )}
           {showCodeTab && (
             <TabsContent
               value="code"

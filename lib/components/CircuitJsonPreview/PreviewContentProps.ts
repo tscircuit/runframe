@@ -1,6 +1,7 @@
 import type { ActiveAsyncEffect } from "./RenderStatus"
 import type { ManualEditEvent, PlatformConfig } from "@tscircuit/props"
 import type { CircuitJson } from "circuit-json"
+import type { ChargingLimitsEdit } from "./power-inrush"
 import type { RenderLog } from "lib/render-logging/RenderLog"
 import type { AutoroutingPhase } from "lib/autorouting"
 import type {
@@ -121,6 +122,8 @@ export interface PreviewContentProps {
   activeAsyncEffects?: ActiveAsyncEffect[]
 
   onEditEvent?: (editEvent: ManualEditEvent) => void
+  /** A host can update the matching net declaration after a user confirms the preview. */
+  onApplyChargingLimits?: (edit: ChargingLimitsEdit) => void | Promise<void>
   editEvents?: ManualEditEvent[]
   onPcbBoundsSelected?: (bounds: {
     minX: number

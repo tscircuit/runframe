@@ -9,7 +9,6 @@ import type {
   File,
   FileContent,
   FilePath,
-  FileUpdatedEvent,
   RunFrameEvent,
   RunFrameState,
 } from "./types"
@@ -30,7 +29,7 @@ async function upsertFileApi(
   return data.file
 }
 
-async function getFileApi(path: FilePath): Promise<File> {
+async function getFileApi(path: FilePath): Promise<File | null> {
   const response = await fetch(
     `${API_BASE}/files/get?file_path=${encodeURIComponent(path)}`,
   )
@@ -38,13 +37,40 @@ async function getFileApi(path: FilePath): Promise<File> {
   return data.file
 }
 
-async function getEvents(since: string | null): Promise<FileUpdatedEvent[]> {
+async function getEvents(since: string | null): Promise<RunFrameEvent[]> {
   const url = since
     ? `${API_BASE}/events/list?since=${encodeURIComponent(since)}`
     : `${API_BASE}/events/list`
   const response = await fetch(url)
   const data = await response.json()
   return data.event_list
+}
+
+// A rename creates the new path and deletes the old one. The file server
+// serves current content, so intermediate paths may already be gone.
+function pendingFileActions(events: RunFrameEvent[]) {
+  const actions = new Map<FilePath, "load" | "delete">()
+  for (const event of events) {
+    if (
+      event.event_type === "FILE_CREATED" ||
+      event.event_type === "FILE_UPDATED" ||
+      event.event_type === "FILE_DELETED"
+    ) {
+      // Keep the order of the last change for the recently saved list.
+      actions.delete(event.file_path)
+      actions.set(
+        event.file_path,
+        event.event_type === "FILE_DELETED" ? "delete" : "load",
+      )
+    }
+  }
+  return actions
+}
+
+async function readFileContent(path: FilePath): Promise<FileContent | null> {
+  if (!isDynamicFilePath(path)) return "__STATIC_ASSET__"
+  const file = await getFileApi(path)
+  return file === null ? null : (file.text_content ?? "")
 }
 
 async function getInitialFilesFromApi(): Promise<Map<FilePath, FileContent>> {
@@ -56,12 +82,8 @@ async function getInitialFilesFromApi(): Promise<Map<FilePath, FileContent>> {
   const fileMap = new Map<FilePath, FileContent>()
 
   for (const file of file_list) {
-    if (isDynamicFilePath(file.file_path)) {
-      const fullFile = await getFileApi(file.file_path)
-      fileMap.set(file.file_path, fullFile.text_content)
-      continue
-    }
-    fileMap.set(file.file_path, "__STATIC_ASSET__")
+    const content = await readFileContent(file.file_path)
+    if (content !== null) fileMap.set(file.file_path, content)
   }
 
   return fileMap
@@ -105,6 +127,7 @@ export const useRunFrameStore = create<RunFrameState>()(
       getFile: async (path) => {
         try {
           const file = await getFileApi(path)
+          if (file === null) return
           set((state) => ({
             fsMap: new Map(state.fsMap).set(file.file_path, file.text_content),
           }))
@@ -149,46 +172,41 @@ export const useRunFrameStore = create<RunFrameState>()(
                 events.map((e) => e.event_type),
               )
 
-              set((state) => ({
-                recentEvents: [...state.recentEvents, ...events].slice(0, 100),
-                lastEventTime: newLastEventTime,
-                // TODO sort
-                // .sort((a, b) => b.created_at.localeCompare(a.created_at)),
-              }))
-
-              let fsUpdateCount = 0
-
-              // Process all file updates
-              const updates = new Map(state.fsMap)
-              for (const event of events) {
-                if (event.event_type === "FILE_UPDATED") {
-                  fsUpdateCount++
-                  const file = await getFileApi(event.file_path)
-                  // Don't update the manual edits file if we're the ones who changed it
-                  if (
-                    event.file_path === "manual_edits.json" &&
-                    Date.now() - state.lastManualEditsChangeSentAt < 1000
-                  ) {
-                    continue
-                  }
-                  if (isDynamicFilePath(file.file_path)) {
-                    updates.set(file.file_path, file.text_content ?? "")
-                  } else {
-                    updates.set(file.file_path, "__STATIC_ASSET__")
-                  }
-                  // Track recently saved files
-                  get().addRecentlySavedFile(event.file_path)
-                } else if (event.event_type === "FILE_DELETED") {
-                  fsUpdateCount++
-                  updates.delete(event.file_path)
+              const changes = new Map<FilePath, FileContent | null>()
+              for (const [path, action] of pendingFileActions(events)) {
+                const content =
+                  action === "delete" ? null : await readFileContent(path)
+                if (
+                  action === "load" &&
+                  path === "manual_edits.json" &&
+                  Date.now() - get().lastManualEditsChangeSentAt < 1000
+                ) {
+                  continue
                 }
+                changes.set(path, content)
               }
 
-              if (fsUpdateCount > 0) {
-                debug("updating fsMap, fsUpdateCount:", fsUpdateCount)
-                set({
-                  fsMap: updates,
-                })
+              // Publish the original events and their file changes together.
+              set((current) => {
+                const fsMap = changes.size
+                  ? new Map(current.fsMap)
+                  : current.fsMap
+                for (const [path, content] of changes) {
+                  if (content === null) fsMap.delete(path)
+                  else fsMap.set(path, content)
+                }
+                return {
+                  fsMap,
+                  recentEvents: [...current.recentEvents, ...events].slice(
+                    0,
+                    100,
+                  ),
+                  lastEventTime: newLastEventTime,
+                }
+              })
+
+              for (const [path, content] of changes) {
+                if (content !== null) get().addRecentlySavedFile(path)
               }
             }
           } catch (error) {

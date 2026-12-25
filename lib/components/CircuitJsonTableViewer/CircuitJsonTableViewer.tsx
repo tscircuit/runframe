@@ -2,6 +2,7 @@ import { useReducer, useState } from "react"
 import { ClickableText } from "./ClickableText"
 import { HeaderCell } from "./HeaderCell"
 import Modal from "./Modal"
+import { addSelectorPaths } from "./get-selector-paths"
 
 type Filters = {
   component_type_filter?:
@@ -80,37 +81,7 @@ export const CircuitJsonTableViewer: React.FC<{ elements: Element[] }> = ({
     }
   })
 
-  const elements3 = elements2.map((e) => {
-    let selector_path = ""
-
-    const getSelectorPath = (e2: ProcessedElement): string => {
-      const parent_key = Object.keys(e2.other_ids).find((k) =>
-        k.startsWith("source_"),
-      )
-      if (!parent_key) return `.${e2.name}`
-      const parent_type = parent_key.slice(0, -3) // trim "_id"
-
-      const parent = elements2.find(
-        (p) =>
-          p.type === parent_type && p.primary_id === e2.other_ids[parent_key],
-      )
-
-      if (!parent) return `??? > .${e2.name}`
-
-      if (!("name" in parent)) return `#${parent.primary_id} > .${e2.name}`
-
-      return `${getSelectorPath(parent)} > .${e2.name}`
-    }
-
-    if ("name" in e) {
-      selector_path = getSelectorPath(e)
-    }
-
-    return {
-      ...e,
-      selector_path,
-    }
-  })
+  const elements3 = addSelectorPaths(elements2)
 
   const columns: Column[] = [
     {

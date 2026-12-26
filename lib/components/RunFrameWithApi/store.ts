@@ -9,13 +9,40 @@ import type {
   File,
   FileContent,
   FilePath,
-  FileUpdatedEvent,
   RunFrameEvent,
   RunFrameState,
 } from "./types"
 import { isDynamicFilePath } from "./isDynamicFilePath"
 
 const debug = Debug.extend("store")
+
+const MAX_RECENT_EVENTS = 100
+
+let pollTimeoutId: ReturnType<typeof setTimeout> | null = null
+let pollSessionId = 0
+
+function mergeRecentEvents(
+  existing: RunFrameEvent[],
+  incoming: RunFrameEvent[],
+): RunFrameEvent[] {
+  const seen = new Set<string>()
+  const merged: RunFrameEvent[] = []
+  for (let i = incoming.length - 1; i >= 0; i--) {
+    const event = incoming[i]
+    if (!seen.has(event.event_id)) {
+      seen.add(event.event_id)
+      merged.push(event)
+    }
+  }
+  for (const event of existing) {
+    if (merged.length >= MAX_RECENT_EVENTS) break
+    if (!seen.has(event.event_id)) {
+      seen.add(event.event_id)
+      merged.push(event)
+    }
+  }
+  return merged.slice(0, MAX_RECENT_EVENTS)
+}
 
 async function upsertFileApi(
   path: FilePath,
@@ -26,29 +53,52 @@ async function upsertFileApi(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ file_path: path, text_content: content }),
   })
+  if (!response.ok) {
+    throw new Error(
+      `Failed to upsert file "${path}" (${response.status} ${response.statusText})`,
+    )
+  }
   const data = await response.json()
   return data.file
 }
 
-async function getFileApi(path: FilePath): Promise<File> {
+async function getFileApi(path: FilePath): Promise<File | null> {
   const response = await fetch(
     `${API_BASE}/files/get?file_path=${encodeURIComponent(path)}`,
   )
+  if (response.status === 404) {
+    return null
+  }
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch file "${path}" (${response.status} ${response.statusText})`,
+    )
+  }
   const data = await response.json()
-  return data.file
+  return data.file ?? null
 }
 
-async function getEvents(since: string | null): Promise<FileUpdatedEvent[]> {
+async function getEvents(since: string | null): Promise<RunFrameEvent[]> {
   const url = since
     ? `${API_BASE}/events/list?since=${encodeURIComponent(since)}`
     : `${API_BASE}/events/list`
   const response = await fetch(url)
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch events (${response.status} ${response.statusText})`,
+    )
+  }
   const data = await response.json()
-  return data.event_list
+  return data.event_list ?? []
 }
 
 async function getInitialFilesFromApi(): Promise<Map<FilePath, FileContent>> {
   const response = await fetch(`${API_BASE}/files/list`)
+  if (!response.ok) {
+    throw new Error(
+      `Failed to list files (${response.status} ${response.statusText})`,
+    )
+  }
   const { file_list } = (await response.json()) as {
     file_list: Array<{ file_id: string; file_path: string }>
   }
@@ -58,7 +108,9 @@ async function getInitialFilesFromApi(): Promise<Map<FilePath, FileContent>> {
   for (const file of file_list) {
     if (isDynamicFilePath(file.file_path)) {
       const fullFile = await getFileApi(file.file_path)
-      fileMap.set(file.file_path, fullFile.text_content)
+      if (fullFile) {
+        fileMap.set(file.file_path, fullFile.text_content ?? "")
+      }
       continue
     }
     fileMap.set(file.file_path, "__STATIC_ASSET__")
@@ -105,6 +157,7 @@ export const useRunFrameStore = create<RunFrameState>()(
       getFile: async (path) => {
         try {
           const file = await getFileApi(path)
+          if (!file) return
           set((state) => ({
             fsMap: new Map(state.fsMap).set(file.file_path, file.text_content),
           }))
@@ -133,70 +186,151 @@ export const useRunFrameStore = create<RunFrameState>()(
       },
 
       startPolling: () => {
+        if (pollTimeoutId !== null) {
+          clearTimeout(pollTimeoutId)
+          pollTimeoutId = null
+        }
+        const sessionId = ++pollSessionId
+
         const poll = async () => {
           const state = get()
-          if (!state.isPolling) return
+          if (!state.isPolling || sessionId !== pollSessionId) return
+
+          const wasDisconnected = state.error !== null
 
           try {
             const events = await getEvents(state.lastEventTime)
+            if (!get().isPolling || sessionId !== pollSessionId) return
+
+            let resyncedFsMap: Map<FilePath, FileContent> | null = null
+            if (wasDisconnected) {
+              resyncedFsMap = await getInitialFilesFromApi()
+              if (!get().isPolling || sessionId !== pollSessionId) return
+            }
+
+            const fileUpdates = new Map<FilePath, FileContent | null>()
+            const savedFilePaths: FilePath[] = []
 
             if (events.length > 0) {
-              // Update lastEventTime to most recent event
-              const newLastEventTime = events[events.length - 1].created_at
-
               debug(
                 "received events",
                 events.map((e) => e.event_type),
               )
 
-              set((state) => ({
-                recentEvents: [...state.recentEvents, ...events].slice(0, 100),
-                lastEventTime: newLastEventTime,
-                // TODO sort
-                // .sort((a, b) => b.created_at.localeCompare(a.created_at)),
-              }))
-
-              let fsUpdateCount = 0
-
-              // Process all file updates
-              const updates = new Map(state.fsMap)
               for (const event of events) {
                 if (event.event_type === "FILE_UPDATED") {
-                  fsUpdateCount++
-                  const file = await getFileApi(event.file_path)
                   // Don't update the manual edits file if we're the ones who changed it
                   if (
                     event.file_path === "manual_edits.json" &&
-                    Date.now() - state.lastManualEditsChangeSentAt < 1000
+                    Date.now() - get().lastManualEditsChangeSentAt < 1000
                   ) {
                     continue
                   }
-                  if (isDynamicFilePath(file.file_path)) {
-                    updates.set(file.file_path, file.text_content ?? "")
-                  } else {
-                    updates.set(file.file_path, "__STATIC_ASSET__")
+                  if (resyncedFsMap !== null) {
+                    // Full snapshot fetched after getEvents already has current content
+                    if (resyncedFsMap.has(event.file_path)) {
+                      savedFilePaths.push(event.file_path)
+                    }
+                    continue
                   }
-                  // Track recently saved files
-                  get().addRecentlySavedFile(event.file_path)
-                } else if (event.event_type === "FILE_DELETED") {
-                  fsUpdateCount++
-                  updates.delete(event.file_path)
+                  const file = await getFileApi(event.file_path)
+                  if (!get().isPolling || sessionId !== pollSessionId) return
+                  if (!file) {
+                    fileUpdates.set(event.file_path, null)
+                    continue
+                  }
+                  if (isDynamicFilePath(file.file_path)) {
+                    fileUpdates.set(file.file_path, file.text_content ?? "")
+                  } else {
+                    fileUpdates.set(file.file_path, "__STATIC_ASSET__")
+                  }
+                  savedFilePaths.push(event.file_path)
+                } else if (
+                  event.event_type === "FILE_DELETED" &&
+                  resyncedFsMap === null
+                ) {
+                  fileUpdates.set(event.file_path, null)
                 }
               }
+            }
 
-              if (fsUpdateCount > 0) {
-                debug("updating fsMap, fsUpdateCount:", fsUpdateCount)
-                set({
-                  fsMap: updates,
-                })
+            if (!get().isPolling || sessionId !== pollSessionId) return
+
+            const newLastEventTime =
+              events.length > 0
+                ? events.reduce(
+                    (latest, event) =>
+                      event.created_at > latest ? event.created_at : latest,
+                    events[0].created_at,
+                  )
+                : null
+
+            const shouldUpdateState =
+              wasDisconnected || events.length > 0 || fileUpdates.size > 0
+
+            if (shouldUpdateState) {
+              set((currentState) => {
+                const nextState: Partial<RunFrameState> = {}
+
+                if (currentState.error !== null) {
+                  nextState.error = null
+                }
+
+                if (events.length > 0) {
+                  nextState.recentEvents = mergeRecentEvents(
+                    currentState.recentEvents,
+                    events,
+                  )
+                }
+
+                if (
+                  newLastEventTime &&
+                  (!currentState.lastEventTime ||
+                    newLastEventTime > currentState.lastEventTime)
+                ) {
+                  nextState.lastEventTime = newLastEventTime
+                }
+
+                if (resyncedFsMap !== null || fileUpdates.size > 0) {
+                  const nextFsMap = new Map(resyncedFsMap ?? currentState.fsMap)
+                  if (
+                    resyncedFsMap !== null &&
+                    Date.now() - currentState.lastManualEditsChangeSentAt <
+                      1000 &&
+                    currentState.fsMap.has("manual_edits.json")
+                  ) {
+                    nextFsMap.set(
+                      "manual_edits.json",
+                      currentState.fsMap.get("manual_edits.json")!,
+                    )
+                  }
+                  for (const [filePath, content] of fileUpdates) {
+                    if (content === null) {
+                      nextFsMap.delete(filePath)
+                    } else {
+                      nextFsMap.set(filePath, content)
+                    }
+                  }
+                  debug("updating fsMap, fsUpdateCount:", fileUpdates.size)
+                  nextState.fsMap = nextFsMap
+                }
+
+                return nextState
+              })
+
+              for (const filePath of savedFilePaths) {
+                get().addRecentlySavedFile(filePath)
               }
             }
           } catch (error) {
+            if (!get().isPolling || sessionId !== pollSessionId) return
             set({ error: error as Error })
           }
 
           // Schedule next poll
-          setTimeout(poll, 1000)
+          if (get().isPolling && sessionId === pollSessionId) {
+            pollTimeoutId = setTimeout(poll, 1000)
+          }
         }
 
         set({ isPolling: true })
@@ -204,6 +338,11 @@ export const useRunFrameStore = create<RunFrameState>()(
       },
 
       stopPolling: () => {
+        pollSessionId += 1
+        if (pollTimeoutId !== null) {
+          clearTimeout(pollTimeoutId)
+          pollTimeoutId = null
+        }
         set({ isPolling: false })
       },
 

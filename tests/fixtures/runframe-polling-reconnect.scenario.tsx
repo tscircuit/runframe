@@ -14,11 +14,14 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 ;(globalThis as any).window.TSCIRCUIT_FILESERVER_API_BASE_URL =
   "http://runframe.test/api"
 
-const { useRunFrameStore } = await import(
+const { selectObservableEvents, useRunFrameStore } = await import(
   "../../lib/components/RunFrameWithApi/store"
 )
 const { useEventHandler } = await import(
   "../../lib/components/RunFrameForCli/useEventHandler"
+)
+const { useHasReceivedInitialFilesLoaded } = await import(
+  "../../lib/hooks/use-has-received-initial-files-loaded"
 )
 
 const originalFetch = globalThis.fetch
@@ -101,6 +104,7 @@ const resetStore = () => {
     circuitJson: null,
     lastManualEditsChangeSentAt: 0,
     recentEvents: [],
+    latestEventBatch: [],
     simulateScenarioOrder: undefined,
     currentMainComponentPath: null,
     recentlySavedFiles: [],
@@ -374,6 +378,9 @@ test("retains the newest 100 recentEvents in newest-first order and delivers all
         return makeJsonResponse({ event_list: makeEvents(3, 105) })
       }
       if (pollCall === 3) {
+        return makeJsonResponse({ event_list: [] })
+      }
+      if (pollCall === 4) {
         return makeJsonResponse({ event_list: makeEvents(108, 2) })
       }
       return makeJsonResponse({ event_list: [] })
@@ -408,7 +415,8 @@ test("retains the newest 100 recentEvents in newest-first order and delivers all
     ).toEqual(["evt-2", "evt-1"])
     expect(receivedIds).toEqual(["evt-1", "evt-2"])
 
-    // Poll 2: 105 more events (total 107 -> capped to newest 100: evt-107..evt-8)
+    // Poll 2: 105 more events (total 107 -> recentEvents capped to newest 100: evt-107..evt-8,
+    // while all 105 events in the batch including evt-3..evt-7 are delivered to useEventHandler)
     await act(async () => {
       await runNextPollTick()
     })
@@ -416,9 +424,20 @@ test("retains the newest 100 recentEvents in newest-first order and delivers all
     expect(afterOverflow.length).toBe(100)
     expect(afterOverflow[0].event_id).toBe("evt-107")
     expect(afterOverflow[99].event_id).toBe("evt-8")
-    expect(receivedIds.at(-1)).toBe("evt-107")
+    expect(useRunFrameStore.getState().latestEventBatch.length).toBe(105)
+    expect(receivedIds).toEqual(
+      Array.from({ length: 107 }, (_, i) => `evt-${i + 1}`),
+    )
 
-    // Poll 3: 2 more events AFTER hitting the 100-event cap (evt-108, evt-109)
+    // Poll 3: empty poll clears transient latestEventBatch without duplicating deliveries
+    await act(async () => {
+      await runNextPollTick()
+    })
+    expect(useRunFrameStore.getState().latestEventBatch).toEqual([])
+    expect(useRunFrameStore.getState().recentEvents.length).toBe(100)
+    expect(receivedIds.length).toBe(107)
+
+    // Poll 4: 2 more events AFTER hitting the 100-event cap (evt-108, evt-109)
     await act(async () => {
       await runNextPollTick()
     })
@@ -426,7 +445,336 @@ test("retains the newest 100 recentEvents in newest-first order and delivers all
     expect(afterCap.length).toBe(100)
     expect(afterCap[0].event_id).toBe("evt-109")
     expect(afterCap[1].event_id).toBe("evt-108")
-    expect(receivedIds.slice(-2)).toEqual(["evt-108", "evt-109"])
+    expect(receivedIds).toEqual(
+      Array.from({ length: 109 }, (_, i) => `evt-${i + 1}`),
+    )
+  } finally {
+    await act(async () => {
+      root.unmount()
+    })
+    container.remove()
+  }
+})
+
+test("preserves optimistic manual-edits.json (and manual_edits.json) across reconnect resync within protection window", async () => {
+  let serverUp = false
+  let pollCall = 0
+  const serverFiles = new Map<string, string>([
+    ["index.tsx", "export default () => <board width='25mm' />"],
+    ["manual-edits.json", "{}"],
+    ["manual_edits.json", '{"legacy":"stale"}'],
+  ])
+
+  useRunFrameStore.setState({
+    circuitJson: [
+      {
+        type: "source_component",
+        source_component_id: "source_component_1",
+        name: "R1",
+        ftype: "simple_resistor",
+      },
+      {
+        type: "pcb_component",
+        pcb_component_id: "pcb_component_1",
+        source_component_id: "source_component_1",
+        center: { x: 0, y: 0 },
+        width: 2,
+        height: 1,
+        layer: "top",
+        rotation: 0,
+      },
+    ] as any,
+    fsMap: new Map([
+      ["index.tsx", "export default () => <board width='10mm' />"],
+      ["manual-edits.json", "{}"],
+      ["manual_edits.json", '{"legacy":"optimistic"}'],
+    ]),
+  })
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = new URL(typeof input === "string" ? input : input.toString())
+    if (!serverUp) {
+      throw new TypeError("fetch failed: ECONNREFUSED")
+    }
+    if (url.pathname === "/api/files/upsert") {
+      // Simulate server still serving stale manual-edits.json during reconnect race
+      return makeJsonResponse({
+        file: {
+          file_id: "2",
+          file_path: "manual-edits.json",
+          text_content: "{}",
+        },
+      })
+    }
+    if (url.pathname === "/api/events/list") {
+      pollCall++
+      if (pollCall === 2) {
+        return makeJsonResponse({
+          event_list: [
+            {
+              event_id: "evt-manual-edit",
+              event_type: "FILE_UPDATED",
+              file_path: "manual-edits.json",
+              created_at: "2026-01-01T00:00:01.000Z",
+            },
+          ],
+        })
+      }
+      if (pollCall === 3) {
+        return makeJsonResponse({
+          event_list: [
+            {
+              event_id: "evt-manual-edit-after-window",
+              event_type: "FILE_UPDATED",
+              file_path: "manual-edits.json",
+              created_at: "2026-01-01T00:00:02.000Z",
+            },
+          ],
+        })
+      }
+      return makeJsonResponse({ event_list: [] })
+    }
+    if (url.pathname === "/api/files/list") {
+      return makeJsonResponse({
+        file_list: Array.from(serverFiles.keys()).map((file_path, i) => ({
+          file_id: String(i + 1),
+          file_path,
+        })),
+      })
+    }
+    if (url.pathname === "/api/files/get") {
+      const filePath = url.searchParams.get("file_path")!
+      const content = serverFiles.get(filePath)
+      return makeJsonResponse({
+        file:
+          content !== undefined
+            ? { file_id: filePath, file_path: filePath, text_content: content }
+            : null,
+      })
+    }
+    throw new Error(`Unexpected URL: ${url.toString()}`)
+  }) as typeof fetch
+
+  // Poll 1: dev server is down -> disconnected error state
+  useRunFrameStore.getState().startPolling()
+  await waitForPollComplete()
+  expect(useRunFrameStore.getState().error).not.toBeNull()
+
+  // Apply optimistic manual edit while disconnected (upsert fails because server is down,
+  // but optimistic fsMap["manual-edits.json"] and lastManualEditsChangeSentAt are updated)
+  await expect(
+    useRunFrameStore.getState().applyEditEventsAndUpdateManualEditsJson([
+      {
+        edit_event_id: "edit-1",
+        edit_event_type: "edit_pcb_component_location",
+        pcb_component_id: "pcb_component_1",
+        original_center: { x: 0, y: 0 },
+        new_center: { x: 5, y: 7 },
+        created_at: Date.now(),
+      },
+    ]),
+  ).rejects.toThrow("ECONNREFUSED")
+
+  const optimisticManualEdits = useRunFrameStore
+    .getState()
+    .fsMap.get("manual-edits.json")!
+  expect(JSON.parse(optimisticManualEdits).pcb_placements[0]).toMatchObject({
+    selector: "R1",
+    center: { x: 5, y: 7 },
+  })
+
+  // Poll 2 (reconnect resync): server returns stale manual-edits.json ("{}") and updated index.tsx
+  serverUp = true
+  await runNextPollTick()
+
+  let state = useRunFrameStore.getState()
+  expect(state.error).toBeNull()
+  expect(state.fsMap.get("index.tsx")).toBe(
+    "export default () => <board width='25mm' />",
+  )
+  expect(state.fsMap.get("manual-edits.json")).toBe(optimisticManualEdits)
+  expect(state.fsMap.get("manual_edits.json")).toBe('{"legacy":"optimistic"}')
+
+  // Poll 3 (still within 1000ms protection window): FILE_UPDATED for manual-edits.json must not clobber
+  await runNextPollTick()
+  state = useRunFrameStore.getState()
+  expect(state.fsMap.get("manual-edits.json")).toBe(optimisticManualEdits)
+
+  // Poll 4 (outside 1000ms protection window): server's manual-edits.json update is accepted
+  serverFiles.set(
+    "manual-edits.json",
+    '{"pcb_placements":[{"selector":"R1","center":{"x":9,"y":9}}]}',
+  )
+  useRunFrameStore.setState({
+    lastManualEditsChangeSentAt: Date.now() - 2000,
+  })
+  await runNextPollTick()
+  state = useRunFrameStore.getState()
+  expect(state.fsMap.get("manual-edits.json")).toBe(
+    '{"pcb_placements":[{"selector":"R1","center":{"x":9,"y":9}}]}',
+  )
+})
+
+test("delivers SNIPPET_SAVED and FAILED_TO_SAVE_SNIPPET at the start of >100-event batches to consumers before trimming", async () => {
+  const baseMs = Date.parse("2026-01-01T00:01:00.000Z")
+  const requestToSaveSentAt = baseMs - 500
+  let pollCall = 0
+
+  const largeSaveSuccessBatch = [
+    {
+      event_id: "evt-snippet-saved",
+      event_type: "SNIPPET_SAVED" as const,
+      created_at: new Date(baseMs).toISOString(),
+    },
+    {
+      event_id: "evt-initial-uploaded",
+      event_type: "INITIAL_FILES_UPLOADED" as const,
+      file_count: 1,
+      created_at: new Date(baseMs + 10).toISOString(),
+    },
+    ...Array.from({ length: 110 }, (_, idx) => ({
+      event_id: `evt-run-${idx + 1}`,
+      event_type: "RUN_COMPLETED" as const,
+      initiator: "runframe" as const,
+      hasExecutionError: false,
+      created_at: new Date(baseMs + (idx + 2) * 10).toISOString(),
+    })),
+  ]
+
+  const failBaseMs = baseMs + 10_000
+  const largeSaveFailedBatch = [
+    {
+      event_id: "evt-snippet-failed",
+      event_type: "FAILED_TO_SAVE_SNIPPET" as const,
+      error_code: "SERVER_ERROR" as const,
+      message: "Save failed on server",
+      created_at: new Date(failBaseMs).toISOString(),
+    },
+    ...Array.from({ length: 105 }, (_, idx) => ({
+      event_id: `evt-run-fail-${idx + 1}`,
+      event_type: "RUN_COMPLETED" as const,
+      initiator: "runframe" as const,
+      hasExecutionError: false,
+      created_at: new Date(failBaseMs + (idx + 1) * 10).toISOString(),
+    })),
+  ]
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = new URL(typeof input === "string" ? input : input.toString())
+    if (url.pathname === "/api/files/list") {
+      return makeJsonResponse({ file_list: [] })
+    }
+    if (url.pathname === "/api/events/list") {
+      if (url.searchParams.get("event_type") === "INITIAL_FILES_UPLOADED") {
+        return makeJsonResponse({ event_list: [] })
+      }
+      pollCall++
+      if (pollCall === 1) {
+        return makeJsonResponse({ event_list: largeSaveSuccessBatch })
+      }
+      if (pollCall === 2) {
+        return makeJsonResponse({ event_list: [] })
+      }
+      if (pollCall === 3) {
+        return makeJsonResponse({ event_list: largeSaveFailedBatch })
+      }
+      return makeJsonResponse({ event_list: [] })
+    }
+    throw new Error(`Unexpected URL: ${url.toString()}`)
+  }) as typeof fetch
+
+  const receivedByHandler: string[] = []
+  let observedSaveComplete = false
+  let observedSaveFailure = false
+  let observedInitialFilesLoaded = false
+
+  const ConsumerHarness = () => {
+    const observableEvents = useRunFrameStore(selectObservableEvents)
+    const hasInitialFiles = useHasReceivedInitialFilesLoaded()
+    observedInitialFilesLoaded = hasInitialFiles
+
+    useEventHandler((event) => {
+      receivedByHandler.push(event.event_id)
+    })
+
+    if (
+      observableEvents.some(
+        (event) =>
+          event.event_type === "SNIPPET_SAVED" &&
+          new Date(event.created_at).valueOf() > requestToSaveSentAt,
+      )
+    ) {
+      observedSaveComplete = true
+    }
+
+    if (
+      observableEvents.some(
+        (event) =>
+          event.event_type === "FAILED_TO_SAVE_SNIPPET" &&
+          new Date(event.created_at).valueOf() > requestToSaveSentAt,
+      )
+    ) {
+      observedSaveFailure = true
+    }
+
+    return null
+  }
+
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+  const root = createRoot(container)
+
+  try {
+    await act(async () => {
+      root.render(<ConsumerHarness />)
+    })
+
+    // Poll 1 delivers 112 events with SNIPPET_SAVED at index 0 and INITIAL_FILES_UPLOADED at index 1
+    await act(async () => {
+      useRunFrameStore.getState().startPolling()
+      await waitForPollComplete()
+    })
+
+    // History stays strictly bounded to 100 while consumers observe the full 112-event batch
+    const stateAfterBurst = useRunFrameStore.getState()
+    expect(stateAfterBurst.recentEvents.length).toBe(100)
+    expect(
+      stateAfterBurst.recentEvents.some(
+        (e) => e.event_id === "evt-snippet-saved",
+      ),
+    ).toBe(false)
+    expect(stateAfterBurst.latestEventBatch.length).toBe(112)
+    expect(receivedByHandler.length).toBe(112)
+    expect(receivedByHandler[0]).toBe("evt-snippet-saved")
+    expect(receivedByHandler[1]).toBe("evt-initial-uploaded")
+    expect(receivedByHandler.at(-1)).toBe("evt-run-110")
+    expect(observedSaveComplete).toBe(true)
+    expect(observedInitialFilesLoaded).toBe(true)
+
+    // Poll 2 (empty): clears transient latestEventBatch without re-firing useEventHandler
+    await act(async () => {
+      await runNextPollTick()
+    })
+    expect(useRunFrameStore.getState().latestEventBatch).toEqual([])
+    expect(useRunFrameStore.getState().recentEvents.length).toBe(100)
+    expect(receivedByHandler.length).toBe(112)
+
+    // Poll 3 delivers 106 events with FAILED_TO_SAVE_SNIPPET at index 0
+    await act(async () => {
+      await runNextPollTick()
+    })
+    const stateAfterFailBurst = useRunFrameStore.getState()
+    expect(stateAfterFailBurst.recentEvents.length).toBe(100)
+    expect(
+      stateAfterFailBurst.recentEvents.some(
+        (e) => e.event_id === "evt-snippet-failed",
+      ),
+    ).toBe(false)
+    expect(stateAfterFailBurst.latestEventBatch.length).toBe(106)
+    expect(receivedByHandler.length).toBe(218)
+    expect(receivedByHandler[112]).toBe("evt-snippet-failed")
+    expect(receivedByHandler.at(-1)).toBe("evt-run-fail-105")
+    expect(observedSaveFailure).toBe(true)
   } finally {
     await act(async () => {
       root.unmount()

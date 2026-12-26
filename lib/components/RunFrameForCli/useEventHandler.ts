@@ -1,34 +1,37 @@
 import { useEffect, useRef } from "react"
-import { useRunFrameStore } from "../RunFrameWithApi/store"
+import {
+  selectObservableEvents,
+  useRunFrameStore,
+} from "../RunFrameWithApi/store"
 import type { RunFrameEvent } from "../RunFrameWithApi/types"
 
 export const useEventHandler = (callback: (event: RunFrameEvent) => void) => {
   const lastProcessedEventId = useRef<string | null>(null)
   const hasInitialized = useRef(false)
-  const recentEvents = useRunFrameStore((state) => state.recentEvents)
+  const observableEvents = useRunFrameStore(selectObservableEvents)
 
   useEffect(() => {
-    if (recentEvents.length === 0) {
+    if (observableEvents.length === 0) {
       hasInitialized.current = true
       return
     }
 
     if (!hasInitialized.current) {
       hasInitialized.current = true
-      const latestEvent = recentEvents[0]
+      const latestEvent = observableEvents[0]
       callback(latestEvent)
       lastProcessedEventId.current = latestEvent.event_id
       return
     }
 
     const lastIdx = lastProcessedEventId.current
-      ? recentEvents.findIndex(
+      ? observableEvents.findIndex(
           (e) => e.event_id === lastProcessedEventId.current,
         )
-      : recentEvents.length
+      : observableEvents.length
 
     const unseenEvents =
-      lastIdx === -1 ? recentEvents : recentEvents.slice(0, lastIdx)
+      lastIdx === -1 ? observableEvents : observableEvents.slice(0, lastIdx)
 
     if (unseenEvents.length === 0) return
 
@@ -36,5 +39,5 @@ export const useEventHandler = (callback: (event: RunFrameEvent) => void) => {
       callback(unseenEvents[i])
     }
     lastProcessedEventId.current = unseenEvents[0].event_id
-  }, [recentEvents, callback])
+  }, [observableEvents, callback])
 }

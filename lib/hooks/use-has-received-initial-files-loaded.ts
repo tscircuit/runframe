@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react"
-import { useRunFrameStore } from "lib/components/RunFrameWithApi/store"
+import {
+  selectObservableEvents,
+  useRunFrameStore,
+} from "lib/components/RunFrameWithApi/store"
 import { API_BASE } from "lib/components/RunFrameWithApi/api-base"
 import Debug from "debug"
 
@@ -7,7 +10,7 @@ const debug = Debug("run-frame:useHasReceivedInitialFilesLoaded")
 
 export const useHasReceivedInitialFilesLoaded = () => {
   const [hasReceived, setHasReceived] = useState(false)
-  const recentEvents = useRunFrameStore((s) => s.recentEvents)
+  const observableEvents = useRunFrameStore(selectObservableEvents)
   const loadInitialFiles = useRunFrameStore((s) => s.loadInitialFiles)
 
   useEffect(() => {
@@ -38,11 +41,13 @@ export const useHasReceivedInitialFilesLoaded = () => {
   useEffect(() => {
     if (hasReceived) return
 
-    if (recentEvents.some((e) => e.event_type === "INITIAL_FILES_UPLOADED")) {
+    if (
+      observableEvents.some((e) => e.event_type === "INITIAL_FILES_UPLOADED")
+    ) {
       debug("INITIAL_FILES_UPLOADED received via polling. Assuming ready.")
       setHasReceived(true)
     }
-  }, [recentEvents, hasReceived])
+  }, [observableEvents, hasReceived])
 
   return hasReceived
 }

@@ -5,6 +5,7 @@ import Debug from "lib/utils/debug"
 import { create } from "zustand"
 import { devtools, persist } from "zustand/middleware"
 import { API_BASE } from "./api-base"
+import { isDynamicFilePath } from "./isDynamicFilePath"
 import type {
   File,
   FileContent,
@@ -12,7 +13,6 @@ import type {
   RunFrameEvent,
   RunFrameState,
 } from "./types"
-import { isDynamicFilePath } from "./isDynamicFilePath"
 
 const debug = Debug.extend("store")
 
@@ -21,28 +21,36 @@ const MAX_RECENT_EVENTS = 100
 let pollTimeoutId: ReturnType<typeof setTimeout> | null = null
 let pollSessionId = 0
 
-function mergeRecentEvents(
+function extractNewEventsNewestFirst(
   existing: RunFrameEvent[],
   incoming: RunFrameEvent[],
 ): RunFrameEvent[] {
+  const existingIds = new Set(existing.map((event) => event.event_id))
   const seen = new Set<string>()
-  const merged: RunFrameEvent[] = []
+  const newEvents: RunFrameEvent[] = []
   for (let i = incoming.length - 1; i >= 0; i--) {
     const event = incoming[i]
-    if (!seen.has(event.event_id)) {
+    if (!existingIds.has(event.event_id) && !seen.has(event.event_id)) {
       seen.add(event.event_id)
-      merged.push(event)
+      newEvents.push(event)
     }
   }
-  for (const event of existing) {
-    if (merged.length >= MAX_RECENT_EVENTS) break
-    if (!seen.has(event.event_id)) {
-      seen.add(event.event_id)
-      merged.push(event)
-    }
-  }
-  return merged.slice(0, MAX_RECENT_EVENTS)
+  return newEvents
 }
+
+function mergeRecentEvents(
+  existing: RunFrameEvent[],
+  newEventsNewestFirst: RunFrameEvent[],
+): RunFrameEvent[] {
+  return [...newEventsNewestFirst, ...existing].slice(0, MAX_RECENT_EVENTS)
+}
+
+export const selectObservableEvents = (
+  state: Pick<RunFrameState, "recentEvents" | "latestEventBatch">,
+): RunFrameEvent[] =>
+  state.latestEventBatch.length > state.recentEvents.length
+    ? state.latestEventBatch
+    : state.recentEvents
 
 async function upsertFileApi(
   path: FilePath,
@@ -119,8 +127,13 @@ async function getInitialFilesFromApi(): Promise<Map<FilePath, FileContent>> {
   return fileMap
 }
 
+const MANUAL_EDITS_FILE_PATHS: readonly FilePath[] = [
+  "manual-edits.json",
+  "manual_edits.json",
+]
+
 // Files that should not be tracked in recently saved
-const IGNORED_SAVED_FILES = ["manual-edits.json", "manual_edits.json"]
+const IGNORED_SAVED_FILES = MANUAL_EDITS_FILE_PATHS
 
 // Create store
 export const useRunFrameStore = create<RunFrameState>()(
@@ -133,6 +146,7 @@ export const useRunFrameStore = create<RunFrameState>()(
       circuitJson: null,
       lastManualEditsChangeSentAt: 0,
       recentEvents: [],
+      latestEventBatch: [],
       simulateScenarioOrder: undefined,
       currentMainComponentPath: null,
       recentlySavedFiles: [],
@@ -221,7 +235,7 @@ export const useRunFrameStore = create<RunFrameState>()(
                 if (event.event_type === "FILE_UPDATED") {
                   // Don't update the manual edits file if we're the ones who changed it
                   if (
-                    event.file_path === "manual_edits.json" &&
+                    MANUAL_EDITS_FILE_PATHS.includes(event.file_path) &&
                     Date.now() - get().lastManualEditsChangeSentAt < 1000
                   ) {
                     continue
@@ -266,7 +280,10 @@ export const useRunFrameStore = create<RunFrameState>()(
                 : null
 
             const shouldUpdateState =
-              wasDisconnected || events.length > 0 || fileUpdates.size > 0
+              wasDisconnected ||
+              events.length > 0 ||
+              fileUpdates.size > 0 ||
+              get().latestEventBatch.length > 0
 
             if (shouldUpdateState) {
               set((currentState) => {
@@ -277,10 +294,21 @@ export const useRunFrameStore = create<RunFrameState>()(
                 }
 
                 if (events.length > 0) {
-                  nextState.recentEvents = mergeRecentEvents(
+                  const newEvents = extractNewEventsNewestFirst(
                     currentState.recentEvents,
                     events,
                   )
+                  if (newEvents.length > 0) {
+                    nextState.latestEventBatch = newEvents
+                    nextState.recentEvents = mergeRecentEvents(
+                      currentState.recentEvents,
+                      newEvents,
+                    )
+                  } else if (currentState.latestEventBatch.length > 0) {
+                    nextState.latestEventBatch = []
+                  }
+                } else if (currentState.latestEventBatch.length > 0) {
+                  nextState.latestEventBatch = []
                 }
 
                 if (
@@ -293,18 +321,25 @@ export const useRunFrameStore = create<RunFrameState>()(
 
                 if (resyncedFsMap !== null || fileUpdates.size > 0) {
                   const nextFsMap = new Map(resyncedFsMap ?? currentState.fsMap)
-                  if (
-                    resyncedFsMap !== null &&
-                    Date.now() - currentState.lastManualEditsChangeSentAt <
-                      1000 &&
-                    currentState.fsMap.has("manual_edits.json")
-                  ) {
-                    nextFsMap.set(
-                      "manual_edits.json",
-                      currentState.fsMap.get("manual_edits.json")!,
-                    )
+                  const preserveLocalManualEdits =
+                    Date.now() - currentState.lastManualEditsChangeSentAt < 1000
+                  if (resyncedFsMap !== null && preserveLocalManualEdits) {
+                    for (const manualEditsPath of MANUAL_EDITS_FILE_PATHS) {
+                      if (currentState.fsMap.has(manualEditsPath)) {
+                        nextFsMap.set(
+                          manualEditsPath,
+                          currentState.fsMap.get(manualEditsPath)!,
+                        )
+                      }
+                    }
                   }
                   for (const [filePath, content] of fileUpdates) {
+                    if (
+                      preserveLocalManualEdits &&
+                      MANUAL_EDITS_FILE_PATHS.includes(filePath)
+                    ) {
+                      continue
+                    }
                     if (content === null) {
                       nextFsMap.delete(filePath)
                     } else {

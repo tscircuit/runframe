@@ -125,6 +125,12 @@ export interface RunFrameState {
   circuitJson: CircuitJson | null
   lastManualEditsChangeSentAt: number
   recentEvents: RunFrameEvent[]
+  /**
+   * Full newest-first deduplicated event batch from the most recent poll,
+   * retained untruncated until the next poll cycle so consumers observe every
+   * event even when a single poll returns more than MAX_RECENT_EVENTS events.
+   */
+  latestEventBatch: RunFrameEvent[]
   simulateScenarioOrder: string | undefined
   currentMainComponentPath: string | null
   /**

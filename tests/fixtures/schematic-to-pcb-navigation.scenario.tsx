@@ -1,10 +1,10 @@
+import { dom } from "./viewer-dom"
 import { expect, mock, test } from "bun:test"
-import { JSDOM } from "jsdom"
 import { act, createContext, useContext, useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { usePcbViewerController } from "@tscircuit/pcb-viewer"
 import { useSchematicViewerController } from "@tscircuit/schematic-viewer"
-import { shouldShowCrispFeedbackButton } from "../lib/components/CircuitJsonPreview/CrispFeedbackButton"
+import { shouldShowCrispFeedbackButton } from "../../lib/components/CircuitJsonPreview/CrispFeedbackButton"
 
 const Empty = () => null
 mock.module("posthog-js", () => ({
@@ -107,29 +107,9 @@ mock.module("lib/hooks/use-eval-versions", () => ({
 }))
 
 test("schematic navigation queues PCB focus, switches tabs, and honors unavailable destinations", async () => {
-  const dom = new JSDOM('<div id="root"></div>', { url: "http://localhost" })
-  const globals = [
-    "window",
-    "document",
-    "Element",
-    "HTMLElement",
-    "Node",
-    "Event",
-    "MouseEvent",
-    "MutationObserver",
-    "getComputedStyle",
-  ] as const
-  const previous = Object.fromEntries(
-    globals.map((key) => [key, globalThis[key]]),
-  )
-  Object.assign(
-    globalThis,
-    Object.fromEntries(globals.map((key) => [key, dom.window[key]])),
-    { IS_REACT_ACT_ENVIRONMENT: true },
-  )
   const root = createRoot(document.getElementById("root")!)
   const { CircuitJsonPreview } = await import(
-    "../lib/components/CircuitJsonPreview/CircuitJsonPreview"
+    "../../lib/components/CircuitJsonPreview/CircuitJsonPreview"
   )
   const changes: string[] = []
   const circuitJson = [
@@ -207,7 +187,6 @@ test("schematic navigation queues PCB focus, switches tabs, and honors unavailab
     expect(changes).toHaveLength(changeCount)
   } finally {
     await act(async () => root.unmount())
-    Object.assign(globalThis, previous, { IS_REACT_ACT_ENVIRONMENT: false })
     dom.window.close()
   }
 })

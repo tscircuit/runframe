@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
-import { useRunFrameStore } from "./RunFrameWithApi/store"
+import {
+  selectObservableEvents,
+  useRunFrameStore,
+} from "./RunFrameWithApi/store"
 import type {
   FailedToSaveSnippetEvent,
   RequestToSaveSnippetEvent,
@@ -97,7 +100,7 @@ export const FileMenuLeftHeader = (props: {
   const orderDialog = useOrderDialogCli()
 
   const pushEvent = useRunFrameStore((state) => state.pushEvent)
-  const recentEvents = useRunFrameStore((state) => state.recentEvents)
+  const observableEvents = useRunFrameStore(selectObservableEvents)
 
   const firstRenderTime = useMemo(() => Date.now(), [])
 
@@ -128,7 +131,7 @@ export const FileMenuLeftHeader = (props: {
 
   useEffect(() => {
     if (!isSaving || requestToSaveSentAt === null) return
-    const eventsSinceRequestToSave = recentEvents.filter(
+    const eventsSinceRequestToSave = observableEvents.filter(
       (event) => new Date(event.created_at).valueOf() > requestToSaveSentAt,
     )
 
@@ -162,7 +165,7 @@ export const FileMenuLeftHeader = (props: {
       setNotificationMessage("Snippet saved successfully.")
       setIsError(false)
     }
-  }, [recentEvents, isSaving])
+  }, [observableEvents, isSaving])
 
   const triggerSaveSnippet = async () => {
     setIsSaving(true)

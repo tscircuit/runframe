@@ -1,32 +1,11 @@
 import { expect, mock, test } from "bun:test"
 import type { PlatformConfig } from "@tscircuit/props"
-import { useSchematicViewerController } from "@tscircuit/schematic-viewer"
 import { JSDOM } from "jsdom"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 
 const createWorker = mock(async (_options: unknown) => ({}))
 const previewConfigs: (PlatformConfig | undefined)[] = []
-mock.module("@tscircuit/eval/worker", () => ({
-  createCircuitWebWorker: createWorker,
-}))
-mock.module("posthog-js", () => ({
-  default: {
-    init: () => {},
-    identify: () => {},
-    capture: () => {},
-    captureException: () => {},
-  },
-}))
-mock.module("@tscircuit/schematic-viewer", () => ({
-  useSchematicViewerController,
-  SchematicViewer: ({
-    platformConfig,
-  }: { platformConfig?: PlatformConfig }) => {
-    previewConfigs.push(platformConfig)
-    return <div data-testid="schematic-viewer" />
-  },
-}))
 
 test("shared circuit hooks reach the evaluator and schematic viewer unchanged", async () => {
   const dom = new JSDOM('<div id="root"></div>', {
@@ -68,6 +47,29 @@ test("shared circuit hooks reach the evaluator and schematic viewer unchanged", 
     },
   )
   ;(dom.window as any).fetch = network
+  const { useSchematicViewerController } = await import(
+    "@tscircuit/schematic-viewer"
+  )
+  mock.module("@tscircuit/eval/worker", () => ({
+    createCircuitWebWorker: createWorker,
+  }))
+  mock.module("posthog-js", () => ({
+    default: {
+      init: () => {},
+      identify: () => {},
+      capture: () => {},
+      captureException: () => {},
+    },
+  }))
+  mock.module("@tscircuit/schematic-viewer", () => ({
+    useSchematicViewerController,
+    SchematicViewer: ({
+      platformConfig,
+    }: { platformConfig?: PlatformConfig }) => {
+      previewConfigs.push(platformConfig)
+      return <div data-testid="schematic-viewer" />
+    },
+  }))
   let root = createRoot(document.getElementById("root")!)
   try {
     const { RunFrame } = await import("../../lib/components/RunFrame/RunFrame")

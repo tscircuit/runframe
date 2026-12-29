@@ -1,7 +1,7 @@
+import { dom } from "./viewer-dom"
 import { expect, mock, test } from "bun:test"
 import type { PlatformConfig } from "@tscircuit/props"
 import { useSchematicViewerController } from "@tscircuit/schematic-viewer"
-import { JSDOM } from "jsdom"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 
@@ -29,44 +29,18 @@ mock.module("@tscircuit/schematic-viewer", () => ({
 }))
 
 test("shared circuit hooks reach the evaluator and schematic viewer unchanged", async () => {
-  const dom = new JSDOM('<div id="root"></div>', {
-    url: "http://localhost",
-    pretendToBeVisual: true,
-  })
-  const globals = [
-    "window",
-    "document",
-    "location",
-    "Element",
-    "HTMLElement",
-    "Node",
-    "Event",
-    "MouseEvent",
-    "MutationObserver",
-    "getComputedStyle",
-    "requestAnimationFrame",
-    "cancelAnimationFrame",
-    "ResizeObserver",
-  ] as const
-  const previous = Object.fromEntries(
-    globals.map((key) => [key, (globalThis as any)[key]]),
-  )
   const previousFetch = globalThis.fetch
   const previousWorker = globalThis.runFrameWorker
   const network = mock(async () => new Response('{"versions":[]}'))
-  Object.assign(
-    globalThis,
-    Object.fromEntries(globals.map((key) => [key, (dom.window as any)[key]])),
-    {
-      IS_REACT_ACT_ENVIRONMENT: true,
-      runFrameWorker: undefined,
-      ResizeObserver: class {
-        observe() {}
-        disconnect() {}
-      },
-      fetch: network,
+  const previousResizeObserver = globalThis.ResizeObserver
+  Object.assign(globalThis, {
+    runFrameWorker: undefined,
+    ResizeObserver: class {
+      observe() {}
+      disconnect() {}
     },
-  )
+    fetch: network,
+  })
   ;(dom.window as any).fetch = network
   let root = createRoot(document.getElementById("root")!)
   try {
@@ -124,8 +98,8 @@ test("shared circuit hooks reach the evaluator and schematic viewer unchanged", 
   } finally {
     await act(async () => root.unmount())
     globalThis.fetch = previousFetch
-    Object.assign(globalThis, previous, {
-      IS_REACT_ACT_ENVIRONMENT: false,
+    Object.assign(globalThis, {
+      ResizeObserver: previousResizeObserver,
       runFrameWorker: previousWorker,
     })
     dom.window.close()

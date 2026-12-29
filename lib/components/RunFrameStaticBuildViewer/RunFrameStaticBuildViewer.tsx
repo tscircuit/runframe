@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { CircuitJsonPreview } from "../CircuitJsonPreview/CircuitJsonPreview"
 import { CircuitJsonFileSelectorCombobox } from "./CircuitJsonFileSelectorCombobox"
 import { useStyles } from "../../hooks/use-styles"
@@ -57,14 +57,13 @@ export const RunFrameStaticBuildViewer = (
     props.defaultToGallery,
   )
 
-  const [circuitJson, setCircuitJson] = useState<CircuitJson | null>(null)
-  const [isLoadingCurrentFile, setIsLoadingCurrentFile] = useState(false)
   const [fileCache, setFileCache] = useState<Record<string, CircuitJson>>({})
-  const [loadingFiles, setLoadingFiles] = useState<Set<string>>(new Set())
+  const loadingFiles = useRef(new Set<string>())
   const [failedFiles, setFailedFiles] = useState<Set<string>>(new Set())
 
   const fileReferences = props.files
   const availableFiles = fileReferences.map((f) => f.filePath)
+  const circuitJson = fileCache[currentCircuitJsonPath] ?? null
 
   const defaultFetchFile = useCallback(
     async (fileRef: CircuitJsonFileReference): Promise<CircuitJson> => {
@@ -86,87 +85,54 @@ export const RunFrameStaticBuildViewer = (
     [],
   )
 
-  const loadCircuitJsonFile = useCallback(
-    async (filePath: string) => {
-      if (fileCache[filePath]) {
-        setCircuitJson(fileCache[filePath])
-        updateFileHash(filePath)
-        props.onCircuitJsonPathChange?.(filePath)
-        return
-      }
+  useEffect(() => {
+    if (fileReferences.length === 0 || isGalleryVisible) return
+    const filePath = currentCircuitJsonPath
+    const fileRef = fileReferences.find((file) => file.filePath === filePath)
+    if (!fileRef) {
+      const paths = fileReferences.map((file) => file.filePath)
+      setCurrentCircuitJsonPath(guessEntrypoint(paths) ?? paths[0])
+      return
+    }
+    if (
+      circuitJson ||
+      failedFiles.has(filePath) ||
+      loadingFiles.current.has(filePath)
+    )
+      return
 
-      if (failedFiles.has(filePath)) {
-        console.warn(`Skipping failed file: ${filePath}`)
-        setCircuitJson(null)
-        return
-      }
-
-      if (loadingFiles.has(filePath)) {
-        return
-      }
-
-      setLoadingFiles((prev) => new Set(prev).add(filePath))
-      setIsLoadingCurrentFile(true)
-      setCircuitJson(null)
-
+    // Keep pending requests and their results keyed by path. A late response
+    // can fill the cache without replacing the user's current selection.
+    loadingFiles.current.add(filePath)
+    const fetchFile = props.onFetchFile ?? defaultFetchFile
+    const load = async () => {
       try {
-        const fileRef = fileReferences.find((f) => f.filePath === filePath)
-        if (!fileRef) {
-          throw new Error(`File reference not found for ${filePath}`)
-        }
-
-        const fetchFn = props.onFetchFile || defaultFetchFile
-        const circuitJsonData = await fetchFn(fileRef)
-
-        setFileCache((prev) => ({ ...prev, [filePath]: circuitJsonData }))
-        setCircuitJson(circuitJsonData)
-        updateFileHash(filePath)
-        props.onCircuitJsonPathChange?.(filePath)
-
-        setFailedFiles((prev) => {
-          const newSet = new Set(prev)
-          newSet.delete(filePath)
-          return newSet
-        })
+        const data = await fetchFile(fileRef)
+        setFileCache((prev) => ({ ...prev, [filePath]: data }))
       } catch (error) {
         console.error(`Failed to load circuit JSON file ${filePath}:`, error)
         setFailedFiles((prev) => new Set(prev).add(filePath))
-        setCircuitJson(null)
       } finally {
-        setLoadingFiles((prev) => {
-          const newSet = new Set(prev)
-          newSet.delete(filePath)
-          return newSet
-        })
-        setIsLoadingCurrentFile(false)
+        loadingFiles.current.delete(filePath)
       }
-    },
-    [
-      fileReferences,
-      fileCache,
-      loadingFiles,
-      failedFiles,
-      props.onFetchFile,
-      props.onCircuitJsonPathChange,
-      defaultFetchFile,
-      updateFileHash,
-    ],
-  )
+    }
+    void load()
+  }, [
+    fileReferences,
+    currentCircuitJsonPath,
+    isGalleryVisible,
+    circuitJson,
+    failedFiles,
+    props.onFetchFile,
+    defaultFetchFile,
+    setCurrentCircuitJsonPath,
+  ])
 
   useEffect(() => {
-    if (availableFiles.length === 0 || isGalleryVisible) return
-
-    let selectedPath = currentCircuitJsonPath
-
-    if (!selectedPath || !availableFiles.includes(selectedPath)) {
-      selectedPath = guessEntrypoint(availableFiles) ?? availableFiles[0]
-      setCurrentCircuitJsonPath(selectedPath)
-    }
-
-    if (selectedPath && availableFiles.includes(selectedPath)) {
-      loadCircuitJsonFile(selectedPath)
-    }
-  }, [currentCircuitJsonPath, isGalleryVisible])
+    if (!circuitJson || isGalleryVisible) return
+    updateFileHash(currentCircuitJsonPath)
+    props.onCircuitJsonPathChange?.(currentCircuitJsonPath)
+  }, [circuitJson, currentCircuitJsonPath, isGalleryVisible, updateFileHash])
 
   const handleFileChange = useCallback(
     (newPath: string) => {
@@ -176,17 +142,13 @@ export const RunFrameStaticBuildViewer = (
     [hideGallery],
   )
 
-  const retryFailedFile = useCallback(
-    (filePath: string) => {
-      setFailedFiles((prev) => {
-        const newSet = new Set(prev)
-        newSet.delete(filePath)
-        return newSet
-      })
-      loadCircuitJsonFile(filePath)
-    },
-    [loadCircuitJsonFile],
-  )
+  const retryFailedFile = () => {
+    setFailedFiles((prev) => {
+      const next = new Set(prev)
+      next.delete(currentCircuitJsonPath)
+      return next
+    })
+  }
 
   if (availableFiles.length === 0) {
     return (
@@ -281,7 +243,7 @@ export const RunFrameStaticBuildViewer = (
               </p>
               <div className="rf-flex rf-flex-col rf-items-center rf-gap-2">
                 <button
-                  onClick={() => retryFailedFile(currentCircuitJsonPath)}
+                  onClick={retryFailedFile}
                   className="rf-px-4 rf-py-2 rf-bg-blue-500 rf-text-white rf-rounded rf-hover:bg-blue-600"
                 >
                   Retry
@@ -320,7 +282,7 @@ export const RunFrameStaticBuildViewer = (
           centerHeaderContent={
             fileNavigation && (
               <div
-                className={`rf-flex rf-min-w-0 rf-max-w-full rf-items-center rf-gap-2 ${isLoadingCurrentFile ? "rf-opacity-50" : ""}`}
+                className={`rf-flex rf-min-w-0 rf-max-w-full rf-items-center rf-gap-2 ${!circuitJson ? "rf-opacity-50" : ""}`}
               >
                 {fileNavigation}
               </div>

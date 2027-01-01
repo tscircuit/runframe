@@ -1,7 +1,7 @@
 import type { CircuitJson } from "circuit-json"
-import { openForDownload } from "../open-for-download"
 import { toast } from "lib/utils/toast"
-import importer from "@tscircuit/internal-dynamic-import"
+import { getStepConverter } from "../get-step-converter"
+import { openForDownload } from "../open-for-download"
 
 export const exportStep = async ({
   circuitJson,
@@ -10,7 +10,6 @@ export const exportStep = async ({
   circuitJson: CircuitJson
   projectName: string
 }) => {
-  const { circuitJsonToStep } = await importer("circuit-json-to-step")
   // Extract board dimensions from circuit JSON
   const pcbBoard = circuitJson.find((el) => el.type === "pcb_board")
 
@@ -36,7 +35,9 @@ export const exportStep = async ({
   // Convert Circuit JSON to STEP format
   let stepText: string
   try {
+    const { circuitJsonToStep } = await getStepConverter()
     stepText = await circuitJsonToStep(circuitJson, {
+      exportMode: "pcb",
       boardWidth,
       boardHeight,
       boardThickness,
